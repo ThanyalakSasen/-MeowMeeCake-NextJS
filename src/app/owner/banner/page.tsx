@@ -224,7 +224,7 @@ function BannerCard({
 
       {/* Info */}
       <div className="px-3 py-2.5">
-        <p className="text-xs font-semibold text-slate-800 truncate mb-1">{banner.name}</p>
+        <p className="text-xs font-semibold text-brown-800 truncate mb-1">{banner.name}</p>
         <div className="flex flex-col gap-0.5">
           {banner.linkUrl && (
             <span className="flex items-center gap-1 text-xs text-slate-400 truncate">
@@ -258,7 +258,7 @@ function BannerCard({
           size="small"
           checked={banner.status === "active"}
           onChange={() => onToggle(banner.id)}
-          className={banner.status === "active" ? "!bg-slate-800" : ""}
+          className={banner.status === "active" ? "!bg-brown-800" : ""}
           aria-label={`Toggle ${banner.name}`}
         />
       </div>
@@ -335,7 +335,7 @@ function BannerFormModal({
       onOk={handleOk}
       okText={isEdit ? "บันทึกการแก้ไข" : "บันทึกแบนเนอร์"}
       cancelText="ยกเลิก"
-      okButtonProps={{ icon: <SaveOutlined />, className: "!bg-slate-800 !border-slate-800 hover:!bg-slate-900" }}
+      okButtonProps={{ icon: <SaveOutlined />, className: "!bg-brown-800 !border-brown-800 hover:!bg-brown-900" }}
       width={480}
       destroyOnHidden
     >
@@ -563,14 +563,14 @@ export default function BannerManagePage() {
       {/* Page header */}
       <div className="flex items-start justify-between mb-5">
         <div>
-          <h1 className="text-base font-semibold text-slate-800">จัดการแบนเนอร์</h1>
+          <h1 className="text-base font-semibold text-brown-800">จัดการแบนเนอร์</h1>
           <p className="text-xs text-slate-400 mt-0.5">อัปโหลดและจัดลำดับแบนเนอร์ที่แสดงบนหน้าร้านออนไลน์</p>
         </div>
         <Button
           type="primary"
           icon={<PlusOutlined />}
           onClick={openAdd}
-          className="!bg-slate-800 !border-slate-800 hover:!bg-slate-900 !text-xs !h-8"
+          className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs !h-8"
         >
           เพิ่มแบนเนอร์
         </Button>
@@ -605,7 +605,7 @@ export default function BannerManagePage() {
               onClick={() => setTab(t.value)}
               className={`px-3 py-1.5 text-xs whitespace-nowrap border-none transition-colors ${
                 tab === t.value
-                  ? "bg-slate-100 text-slate-800 font-medium"
+                  ? "bg-slate-100 text-brown-800 font-medium"
                   : "bg-transparent text-slate-400 hover:bg-slate-50 hover:text-slate-600"
               }`}
             >

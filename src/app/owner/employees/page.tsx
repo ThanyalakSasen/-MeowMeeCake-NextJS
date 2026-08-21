@@ -228,12 +228,12 @@ export default function EmployeesPage() {
       {contextHolder}
 
       {/* Header */}
-      <div className="mb-6 flex items-center justify-between rounded-xl border border-gray-100 bg-white p-6 shadow-sm">
+      <div className="flex items-start justify-between mb-5">
         <div>
-          <h1 className="text-xl font-bold text-gray-900">
+          <h1 className="text-base font-semibold text-brown-800">
             จัดการข้อมูลพนักงาน
           </h1>
-          <p className="mt-1 text-sm text-gray-500">
+          <p className="text-xs text-slate-400 mt-0.5">
             รายชื่อพนักงานทั้งหมด{" "}
             <span className="font-semibold">{stats[0].value}</span> คน
           </p>
@@ -241,7 +241,7 @@ export default function EmployeesPage() {
 
         <Link
           href="/owner/employees/addEmployee"
-          className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-blue-700"
+          className="inline-flex items-center gap-2 rounded-lg !bg-brown-800 px-4 py-2.5 text-sm font-medium !text-white shadow-sm transition-all hover:!bg-brown-900"
         >
           <Plus size={18} />
           เพิ่มพนักงาน
@@ -252,24 +252,24 @@ export default function EmployeesPage() {
         <Alert
           type="error"
           showIcon
-          message={errorMessage}
+          title={errorMessage}
           description="ตรวจสอบว่าตั้งค่า MONGODB_URI ใน .env.local แล้ว และเชื่อมต่อฐานข้อมูลได้"
-          className="mb-6"
+          className="mb-5"
         />
       )}
 
       {/* Stat cards */}
-      <div className="mb-6 grid grid-cols-2 gap-4 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 mb-5 lg:grid-cols-4">
         {stats.map((s) => (
           <div
             key={s.label}
-            className="rounded-xl border border-gray-100 bg-white p-4"
+            className="bg-white border border-slate-100 rounded-xl px-4 py-3"
           >
-            <p className="text-base text-gray-400">{s.label}</p>
-            <p className="mt-1 text-2xl font-semibold text-gray-900">
+            <p className="text-xs text-slate-400 mb-1">{s.label}</p>
+            <p className="text-xl font-semibold" style={{ color: "#1e293b" }}>
               {s.value}
             </p>
-            <p className={`mt-1 text-base ${s.color}`}>{s.sub}</p>
+            <p className={`text-xs mt-1 ${s.color}`}>{s.sub}</p>
           </div>
         ))}
       </div>
@@ -280,7 +280,7 @@ export default function EmployeesPage() {
           className="w-64"
           options={options}
           value={searchText}
-          onSearch={handleSearch}
+          showSearch={{ onSearch: handleSearch }}
           onChange={(value) => setSearchText(String(value ?? ""))}
           onSelect={(value) => setSearchText(value)}
         >

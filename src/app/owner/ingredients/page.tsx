@@ -124,7 +124,7 @@ function StatCard({
         )}
         {label}
       </p>
-      <p className="text-lg font-semibold text-slate-800">{value}</p>
+      <p className="text-xl font-semibold text-brown-800">{value}</p>
       {sub && <p className="text-xs text-slate-400 mt-0.5">{sub}</p>}
     </button>
   );
@@ -167,7 +167,7 @@ function IngredientFormModal({
       cancelText="ยกเลิก"
       okButtonProps={{
         icon: <SaveOutlined />,
-        className: "!bg-slate-800 !border-slate-800 hover:!bg-slate-900",
+        className: "!bg-brown-800 !border-brown-800 hover:!bg-brown-900",
       }}
       width={480}
       destroyOnHidden
@@ -399,7 +399,7 @@ export default function IngredientManagePage() {
             {r.emoji}
           </div>
           <div>
-            <p className="text-xs font-medium text-slate-800">{r.name}</p>
+            <p className="text-xs font-medium text-brown-800">{r.name}</p>
             <p className="text-xs text-slate-400">{r.sku}</p>
           </div>
         </div>
@@ -439,7 +439,7 @@ export default function IngredientManagePage() {
               showInfo={false}
               size="small"
               strokeColor={progressColor(status)}
-              trailColor="#f1f5f9"
+              railColor="#f1f5f9"
             />
           </div>
         );
@@ -525,7 +525,7 @@ export default function IngredientManagePage() {
       {/* ===== Ingredient Manage Content ===== */}
       <div className="flex items-start justify-between mb-5">
         <div>
-          <h1 className="text-base font-semibold text-slate-800">
+          <h1 className="text-base font-semibold text-brown-800">
             จัดการวัตถุดิบ
           </h1>
           <p className="text-xs text-slate-400 mt-0.5">
@@ -539,7 +539,7 @@ export default function IngredientManagePage() {
             setEditTarget(null);
             setFormOpen(true);
           }}
-          className="!bg-slate-800 !border-slate-800 hover:!bg-slate-900 !text-xs !h-8"
+          className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs !h-8"
         >
           เพิ่มวัตถุดิบ
         </Button>
@@ -564,7 +564,7 @@ export default function IngredientManagePage() {
               className="bg-white border border-slate-100 rounded-xl px-3 py-2.5 text-left"
             >
               <p className="text-xs text-slate-400 mb-1">หมวดหมู่</p>
-              <p className="text-lg font-semibold text-slate-800">
+              <p className="text-xl font-semibold text-brown-800">
                 {categories.length}
               </p>
             </div>

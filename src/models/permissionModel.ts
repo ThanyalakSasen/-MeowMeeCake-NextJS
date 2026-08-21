@@ -62,12 +62,9 @@ const permissionSchema = new mongoose.Schema({
   }
 );
 
-// เพิ่ม Compound Index: role_id + menu_key ต้องไม่ซ้ำกัน (แทน unique บน role_id เพียงฟิลด์เดียว)
-permissionSchema.index(
-  { role_id: 1, menu_key: 1 },
-  { unique: true, sparse: true },
-);
-// เพิ่ม Index สำหรับ role-based permission
+// Compound Index: role_id + menu_key ต้องไม่ซ้ำกัน (แทน unique บน role_id เพียงฟิลด์เดียว)
+// หมายเหตุ: DB เคยมี index เก่าชื่อ user_id_1_menu_key_1 หลงเหลือจากตอนที่ schema นี้ยังผูกกับ
+// user_id แทน role_id — index นั้นทำให้สร้าง permission ซ้ำ menu_key ข้ามกัน role ไม่ได้เลย (ลบไปแล้ว)
 permissionSchema.index(
   { role_id: 1, menu_key: 1 },
   { unique: true, sparse: true },

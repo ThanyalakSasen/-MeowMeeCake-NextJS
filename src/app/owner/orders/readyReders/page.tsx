@@ -12,11 +12,13 @@ import {
   Order,
   OrderStatus,
   STATUS_CONFIG,
+  PAYMENT_STATUS_CONFIG,
   getStatusFlow,
   getNextStatus,
   isFinalStatus,
   formatCurrency,
 } from "@/types/orderTypes"
+import { exportToCsv, forceText } from "@/lib/exportCsv";
 
 // ==============================================
 // คำสั่งซื้อสินค้าพร้อมขาย — ใช้ DataTable component กลาง
@@ -54,7 +56,7 @@ function OrderDetailDrawer({ order, open, onClose }: {
             {order.customerName.slice(0, 2)}
           </div>
           <div>
-            <p className="text-sm font-semibold text-slate-800">{order.customerName}</p>
+            <p className="text-sm font-semibold text-brown-800">{order.customerName}</p>
             <p className="text-xs text-slate-400">{order.customerPhone}</p>
           </div>
         </div>
@@ -98,7 +100,7 @@ function OrderDetailDrawer({ order, open, onClose }: {
 
         <div className="flex items-center justify-between">
           <span className="text-sm font-medium text-slate-700">ยอดรวม</span>
-          <span className="text-lg font-bold text-slate-800">{formatCurrency(order.totalAmount)}</span>
+          <span className="text-lg font-bold text-brown-800">{formatCurrency(order.totalAmount)}</span>
         </div>
       </div>
     </Drawer>
@@ -129,6 +131,28 @@ export default function OrderReadyPage() {
     messageApi.success(`ยกเลิกออเดอร์ ${order.orderNo} แล้ว`);
   };
 
+  // --- Export ออเดอร์ (CSV) ตามตัวกรองสถานะที่แสดงอยู่บนหน้าจอ ---
+  const handleExport = () => {
+    if (filtered.length === 0) {
+      messageApi.info("ไม่มีออเดอร์ให้ Export ในตัวกรองนี้");
+      return;
+    }
+    const headers = ["เลขออเดอร์", "วันที่สั่ง", "ลูกค้า", "เบอร์โทร", "รายการสินค้า", "ยอดรวม", "สถานะ", "สถานะการชำระเงิน", "วันที่จัดส่ง"];
+    const rows = filtered.map((o) => [
+      o.orderNo,
+      forceText(dayjs(o.createdAt).format("DD/MM/YYYY HH:mm")),
+      o.customerName,
+      o.customerPhone,
+      o.items.map((it) => `${it.name} x${it.qty}`).join(", "),
+      o.totalAmount,
+      STATUS_CONFIG[o.status].label,
+      PAYMENT_STATUS_CONFIG[o.paymentStatus].label,
+      forceText(dayjs(o.dueDate).format("DD/MM/YYYY")),
+    ]);
+    exportToCsv(`คำสั่งซื้อพร้อมขาย_${dayjs().format("YYYYMMDD")}`, headers, rows);
+    messageApi.success(`Export คำสั่งซื้อ ${filtered.length} รายการเรียบร้อยแล้ว`);
+  };
+
   // --- Columns สำหรับ DataTable ---
   const columns: ColumnsType<Order> = [
     {
@@ -137,7 +161,7 @@ export default function OrderReadyPage() {
       width: 110,
       render: (_: unknown, r: Order) => (
         <div>
-          <p className="text-xs font-semibold text-slate-800">{r.orderNo}</p>
+          <p className="text-xs font-semibold text-brown-800">{r.orderNo}</p>
           <p className="text-xs text-slate-400">{dayjs(r.createdAt).format("D MMM HH:mm")}</p>
         </div>
       ),
@@ -151,7 +175,7 @@ export default function OrderReadyPage() {
             {r.customerName.slice(0, 2)}
           </div>
           <div>
-            <p className="text-xs font-medium text-slate-800">{r.customerName}</p>
+            <p className="text-xs font-medium text-brown-800">{r.customerName}</p>
             <p className="text-xs text-slate-400">{r.customerPhone}</p>
           </div>
         </div>
@@ -172,7 +196,7 @@ export default function OrderReadyPage() {
       key: "totalAmount",
       align: "right" as const,
       width: 90,
-      render: (v: number) => <span className="text-xs font-semibold text-slate-800">{formatCurrency(v)}</span>,
+      render: (v: number) => <span className="text-xs font-semibold text-brown-800">{formatCurrency(v)}</span>,
     },
     {
       title: "สถานะ",
@@ -236,12 +260,12 @@ export default function OrderReadyPage() {
 
       <div className="flex items-start justify-between mb-5">
         <div>
-          <h1 className="text-base font-semibold text-slate-800">คำสั่งซื้อสินค้าพร้อมขาย</h1>
+          <h1 className="text-base font-semibold text-brown-800">คำสั่งซื้อสินค้าพร้อมขาย</h1>
           <p className="text-xs text-slate-400 mt-0.5">
             รายการคำสั่งซื้อสินค้าพร้อมขายทั้งหมด {readyOrders.length} รายการ
           </p>
         </div>
-        <Button icon={<DownloadOutlined />} className="!text-xs !h-8">Export</Button>
+        <Button type="primary" icon={<DownloadOutlined />} className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs !h-8" onClick={handleExport}>Export</Button>
       </div>
 
       <div className="mb-5">

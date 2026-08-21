@@ -18,7 +18,6 @@ interface AddEmployeeForm {
   role_id: string;
   user_birthdate: string;
   user_phone: string;
-  user_allergies: string[];
   start_working_date: string;
   last_working_date: string;
   employment_type: EmploymentType;
@@ -37,7 +36,6 @@ const INITIAL_FORM: AddEmployeeForm = {
   role_id: "",
   user_birthdate: "",
   user_phone: "",
-  user_allergies: [],
   start_working_date: "",
   last_working_date: "",
   employment_type: "full_time",
@@ -47,6 +45,19 @@ const INITIAL_FORM: AddEmployeeForm = {
   is_active: true,
   is_email_verified: false,
 };
+
+// รหัสผ่านสุ่ม — ตัดตัวอักษรที่หน้าตาคล้ายกัน (I, l, 1, O, 0) ออก กันอ่าน/พิมพ์ผิดตอนบอกพนักงานปากเปล่า
+const PASSWORD_CHARSET = "ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnpqrstuvwxyz23456789!@#$%";
+
+function generateRandomPassword(length = 12): string {
+  const values = new Uint32Array(length);
+  if (typeof window !== "undefined" && window.crypto?.getRandomValues) {
+    window.crypto.getRandomValues(values);
+  } else {
+    for (let i = 0; i < length; i++) values[i] = Math.floor(Math.random() * 0xffffffff);
+  }
+  return Array.from(values, (v) => PASSWORD_CHARSET[v % PASSWORD_CHARSET.length]).join("");
+}
 
 // --- Sub-components (ใช้ pattern เดียวกับ products/addProducts) ---
 
@@ -62,7 +73,7 @@ function SectionCard({
   return (
     <div className="rounded-xl bg-white border border-slate-100 overflow-hidden mb-4 last:mb-0">
       <div className="px-4 py-3 border-b border-slate-100">
-        <p className="text-sm font-semibold text-slate-800">{title}</p>
+        <p className="text-sm font-semibold text-brown-800">{title}</p>
         {description && <p className="text-xs text-slate-400 mt-0.5">{description}</p>}
       </div>
       <div className="p-4 flex flex-col gap-3">{children}</div>
@@ -94,10 +105,10 @@ function FormField({
 }
 
 const inputCls =
-  "w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs text-slate-800 bg-white outline-none placeholder:text-slate-400 focus:border-slate-400 focus:ring-2 focus:ring-slate-200 transition-all";
+  "w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs text-brown-800 bg-white outline-none placeholder:text-slate-400 focus:border-slate-400 focus:ring-2 focus:ring-slate-200 transition-all";
 
 const selectCls =
-  "w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs text-slate-800 bg-white outline-none cursor-pointer focus:border-slate-400 focus:ring-2 focus:ring-slate-200 transition-all appearance-none bg-[url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2212%22%20height%3D%2212%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2394a3b8%22%20stroke-width%3D%222%22%3E%3Cpath%20d%3D%22m6%209%206%206%206-6%22/%3E%3C/svg%3E')] bg-no-repeat bg-[right_10px_center] pr-7";
+  "w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs text-brown-800 bg-white outline-none cursor-pointer focus:border-slate-400 focus:ring-2 focus:ring-slate-200 transition-all appearance-none bg-[url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2212%22%20height%3D%2212%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2394a3b8%22%20stroke-width%3D%222%22%3E%3Cpath%20d%3D%22m6%209%206%206%206-6%22/%3E%3C/svg%3E')] bg-no-repeat bg-[right_10px_center] pr-7";
 
 function Toggle({
   checked,
@@ -118,7 +129,7 @@ function Toggle({
       />
       <span
         className={`absolute inset-0 rounded-full border transition-colors duration-150 ${
-          checked ? "bg-slate-800 border-slate-800" : "bg-slate-200 border-slate-200"
+          checked ? "bg-brown-800 border-brown-800" : "bg-slate-200 border-slate-200"
         }`}
       />
       <span
@@ -127,6 +138,33 @@ function Toggle({
         }`}
       />
     </label>
+  );
+}
+
+function EyeIcon({ off }: { off?: boolean }) {
+  return (
+    <svg width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      {off ? (
+        <>
+          <path d="M17.94 17.94A10.94 10.94 0 0 1 12 20c-7 0-11-8-11-8a18.5 18.5 0 0 1 5.06-5.94M9.9 4.24A10.94 10.94 0 0 1 12 4c7 0 11 8 11 8a18.5 18.5 0 0 1-2.16 3.19m-6.72-1.07a3 3 0 1 1-4.24-4.24" />
+          <line x1="1" y1="1" x2="23" y2="23" />
+        </>
+      ) : (
+        <>
+          <path d="M1 12s4-8 11-8 11 8 11 8-4 8-11 8-11-8-11-8Z" />
+          <circle cx="12" cy="12" r="3" />
+        </>
+      )}
+    </svg>
+  );
+}
+
+function ShuffleIcon() {
+  return (
+    <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+      <polyline points="16 3 21 3 21 8" /><line x1="4" y1="20" x2="21" y2="3" />
+      <polyline points="21 16 21 21 16 21" /><line x1="15" y1="15" x2="21" y2="21" /><line x1="4" y1="4" x2="9" y2="9" />
+    </svg>
   );
 }
 
@@ -162,8 +200,8 @@ export default function AddEmployeePage() {
   const [messageApi, contextHolder] = message.useMessage();
 
   const [form, setForm] = useState<AddEmployeeForm>(INITIAL_FORM);
-  const [allergyInput, setAllergyInput] = useState("");
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
+  const [showPassword, setShowPassword] = useState(false);
   const [submitting, setSubmitting] = useState(false);
 
   const setField = <K extends keyof AddEmployeeForm>(
@@ -171,20 +209,9 @@ export default function AddEmployeePage() {
     value: AddEmployeeForm[K],
   ) => setForm((prev) => ({ ...prev, [key]: value }));
 
-  const handleAllergyKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
-    if (e.key !== "Enter") return;
-    e.preventDefault();
-    const val = allergyInput.trim();
-    if (!val || form.user_allergies.includes(val)) return;
-    setField("user_allergies", [...form.user_allergies, val]);
-    setAllergyInput("");
-  };
-
-  const removeAllergy = (tag: string) => {
-    setField(
-      "user_allergies",
-      form.user_allergies.filter((a) => a !== tag),
-    );
+  const handleGeneratePassword = () => {
+    setField("password", generateRandomPassword());
+    setShowPassword(true); // โชว์รหัสผ่านที่สุ่มได้ทันที ไม่งั้นเจ้าของร้านจะไม่เห็นรหัสที่ต้องไปบอกพนักงาน
   };
 
   const handleAvatarChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -215,7 +242,6 @@ export default function AddEmployeePage() {
           role_id: form.role_id,
           user_birthdate: form.user_birthdate || null,
           user_phone: form.user_phone || null,
-          user_allergies: form.user_allergies,
           start_working_date: form.start_working_date || null,
           last_working_date: form.last_working_date || null,
           employment_type: form.employment_type,
@@ -250,9 +276,9 @@ export default function AddEmployeePage() {
       {/* ===== Add Employee Content ===== */}
 
       {/* Page header */}
-      <div className="mb-6 flex items-center justify-between rounded-xl border border-gray-100 bg-white p-6 shadow-sm">
+      <div className="flex items-start justify-between mb-5">
         <div>
-          <h1 className="text-base font-semibold text-slate-800">เพิ่มพนักงานใหม่</h1>
+          <h1 className="text-base font-semibold text-brown-800">เพิ่มพนักงานใหม่</h1>
           <p className="text-xs text-slate-400 mt-0.5">กรอกข้อมูลพนักงานให้ครบถ้วนก่อนบันทึก</p>
         </div>
         <span className="text-xs text-slate-400 pt-0.5 flex-shrink-0">
@@ -311,44 +337,32 @@ export default function AddEmployeePage() {
               </div>
 
               <FormField label="รหัสผ่านเริ่มต้น" hint="พนักงานสามารถเปลี่ยนภายหลังได้">
-                <input
-                  type="password"
-                  className={inputCls}
-                  placeholder="ตั้งรหัสผ่านชั่วคราว"
-                  value={form.password}
-                  onChange={(e) => setField("password", e.target.value)}
-                />
-              </FormField>
-
-              <FormField
-                label="แพ้อาหาร / วัตถุดิบ"
-                hint="พิมพ์แล้วกด Enter เพื่อเพิ่ม เช่น กุ้ง, นมวัว, ถั่ว"
-              >
-                <div className="w-full min-h-[38px] px-2 py-1.5 border border-slate-200 rounded-lg flex flex-wrap gap-1.5 items-center focus-within:border-slate-400 focus-within:ring-2 focus-within:ring-slate-200 transition-all">
-                  {form.user_allergies.map((tag) => (
-                    <span
-                      key={tag}
-                      className="inline-flex items-center gap-1 bg-slate-100 text-slate-700 text-xs px-2 py-0.5 rounded-md"
+                <div className="flex items-center gap-1.5">
+                  <div className="relative flex-1">
+                    <input
+                      type={showPassword ? "text" : "password"}
+                      className={`${inputCls} pr-8`}
+                      placeholder="ตั้งรหัสผ่านชั่วคราว หรือกดสุ่ม"
+                      value={form.password}
+                      onChange={(e) => setField("password", e.target.value)}
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowPassword((v) => !v)}
+                      aria-label={showPassword ? "ซ่อนรหัสผ่าน" : "แสดงรหัสผ่าน"}
+                      className="absolute right-2 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-600 transition-colors"
                     >
-                      {tag}
-                      <button
-                        type="button"
-                        aria-label={`ลบ ${tag}`}
-                        onClick={() => removeAllergy(tag)}
-                        className="text-slate-400 hover:text-red-500 transition-colors"
-                      >
-                        ×
-                      </button>
-                    </span>
-                  ))}
-                  <input
-                    type="text"
-                    className="flex-1 min-w-[80px] text-xs outline-none placeholder:text-slate-400"
-                    placeholder={form.user_allergies.length ? "" : "เช่น กุ้ง, นมวัว"}
-                    value={allergyInput}
-                    onChange={(e) => setAllergyInput(e.target.value)}
-                    onKeyDown={handleAllergyKeyDown}
-                  />
+                      <EyeIcon off={showPassword} />
+                    </button>
+                  </div>
+                  <button
+                    type="button"
+                    onClick={handleGeneratePassword}
+                    className="flex items-center gap-1 px-2.5 py-[7px] text-xs text-slate-600 border border-slate-200 rounded-lg bg-white hover:bg-slate-50 hover:border-slate-300 transition-all flex-shrink-0"
+                  >
+                    <ShuffleIcon />
+                    สุ่มรหัสผ่าน
+                  </button>
                 </div>
               </FormField>
             </SectionCard>
@@ -403,7 +417,7 @@ export default function AddEmployeePage() {
                           : "border-slate-200 bg-white hover:bg-slate-50"
                       }`}
                     >
-                      <p className={`text-xs font-medium ${form.employment_type === t.value ? "text-slate-800" : "text-slate-700"}`}>
+                      <p className={`text-xs font-medium ${form.employment_type === t.value ? "text-brown-800" : "text-slate-700"}`}>
                         {t.label}
                       </p>
                       <p className="text-xs text-slate-400 mt-0.5">{t.desc}</p>
@@ -471,7 +485,7 @@ export default function AddEmployeePage() {
               </button>
               <button
                 type="submit"
-                className="px-4 py-1.5 text-xs font-medium text-white bg-slate-800 rounded-lg hover:bg-slate-900 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-4 py-1.5 text-xs font-medium text-white bg-brown-800 rounded-lg hover:bg-brown-900 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 disabled={submitting}
               >
                 {submitting ? "กำลังบันทึก..." : "บันทึกพนักงาน"}
@@ -484,7 +498,7 @@ export default function AddEmployeePage() {
             {/* รูปโปรไฟล์ */}
             <div className="rounded-xl bg-white border border-slate-100 overflow-hidden">
               <div className="px-4 py-3 border-b border-slate-100">
-                <p className="text-sm font-semibold text-slate-800">รูปโปรไฟล์</p>
+                <p className="text-sm font-semibold text-brown-800">รูปโปรไฟล์</p>
               </div>
               <div className="p-4 flex flex-col items-center gap-2.5">
                 <label
@@ -517,7 +531,7 @@ export default function AddEmployeePage() {
             {/* การตั้งค่าบัญชี */}
             <div className="rounded-xl bg-white border border-slate-100 overflow-hidden">
               <div className="px-4 py-3 border-b border-slate-100">
-                <p className="text-sm font-semibold text-slate-800">การตั้งค่าบัญชี</p>
+                <p className="text-sm font-semibold text-brown-800">การตั้งค่าบัญชี</p>
               </div>
               <div className="p-4 flex flex-col gap-3">
                 <ToggleRow
@@ -549,12 +563,12 @@ export default function AddEmployeePage() {
             {/* สรุป */}
             <div className="rounded-xl bg-white border border-slate-100 overflow-hidden">
               <div className="px-4 py-3 border-b border-slate-100">
-                <p className="text-sm font-semibold text-slate-800">สรุป</p>
+                <p className="text-sm font-semibold text-brown-800">สรุป</p>
               </div>
               <div className="px-4 py-3 flex flex-col gap-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs text-slate-400">ตำแหน่ง</span>
-                  <span className="text-xs font-medium text-slate-800">{roleLabel}</span>
+                  <span className="text-xs font-medium text-brown-800">{roleLabel}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-xs text-slate-400">ประเภท</span>
@@ -568,7 +582,7 @@ export default function AddEmployeePage() {
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-xs text-slate-400">การเข้าสู่ระบบ</span>
-                  <span className="text-xs font-medium text-slate-800">
+                  <span className="text-xs font-medium text-brown-800">
                     {form.auth_provider === "local"
                       ? "รหัสผ่าน (Local)"
                       : form.auth_provider === "google"

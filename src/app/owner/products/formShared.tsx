@@ -31,10 +31,10 @@ export async function showProductSaveError(res: Response | null): Promise<void> 
 }
 
 export const inputCls =
-  "w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs text-slate-800 bg-white outline-none placeholder:text-slate-400 focus:border-slate-400 focus:ring-2 focus:ring-slate-200 transition-all";
+  "w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs text-brown-800 bg-white outline-none placeholder:text-slate-400 focus:border-slate-400 focus:ring-2 focus:ring-slate-200 transition-all";
 
 export const selectCls =
-  "w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs text-slate-800 bg-white outline-none cursor-pointer focus:border-slate-400 focus:ring-2 focus:ring-slate-200 transition-all appearance-none bg-[url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2212%22%20height%3D%2212%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2394a3b8%22%20stroke-width%3D%222%22%3E%3Cpath%20d%3D%22m6%209%206%206%206-6%22/%3E%3C/svg%3E')] bg-no-repeat bg-[right_10px_center] pr-7";
+  "w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs text-brown-800 bg-white outline-none cursor-pointer focus:border-slate-400 focus:ring-2 focus:ring-slate-200 transition-all appearance-none bg-[url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2212%22%20height%3D%2212%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2394a3b8%22%20stroke-width%3D%222%22%3E%3Cpath%20d%3D%22m6%209%206%206%206-6%22/%3E%3C/svg%3E')] bg-no-repeat bg-[right_10px_center] pr-7";
 
 export function SectionCard({
   title,
@@ -48,7 +48,7 @@ export function SectionCard({
   return (
     <div className="rounded-xl bg-white border border-slate-100 overflow-hidden mb-4 last:mb-0">
       <div className="px-4 py-3 border-b border-slate-100">
-        <p className="text-sm font-semibold text-slate-800">{title}</p>
+        <p className="text-sm font-semibold text-brown-800">{title}</p>
         {description && <p className="text-xs text-slate-400 mt-0.5">{description}</p>}
       </div>
       <div className="p-4 flex flex-col gap-3">{children}</div>
@@ -98,7 +98,7 @@ export function Toggle({
       />
       <span
         className={`absolute inset-0 rounded-full border transition-colors duration-150 ${
-          checked ? "bg-slate-800 border-slate-800" : "bg-slate-200 border-slate-200"
+          checked ? "bg-brown-800 border-brown-800" : "bg-slate-200 border-slate-200"
         }`}
       />
       <span
@@ -292,7 +292,7 @@ export function ProductFormFields({
                       : "border-slate-200 bg-white hover:bg-slate-50"
                   }`}
                 >
-                  <p className={`text-xs font-medium ${form.product_type === t ? "text-slate-800" : "text-slate-700"}`}>
+                  <p className={`text-xs font-medium ${form.product_type === t ? "text-brown-800" : "text-slate-700"}`}>
                     {t === "ready" ? "พร้อมขาย (Ready)" : "พรีออเดอร์ (Pre-order)"}
                   </p>
                   <p className="text-xs text-slate-400 mt-0.5">
@@ -418,7 +418,7 @@ export function ProductFormFields({
                   {/* eslint-disable-next-line @next/next/no-img-element -- ภาพเป็น base64 data URI จาก input file ก่อน submit */}
                   <img src={src} alt={`product-${i}`} className="w-full h-full object-cover" />
                   {i === 0 && (
-                    <span className="absolute bottom-1 left-1 text-xs bg-slate-800/80 text-white px-1.5 py-0.5 rounded">
+                    <span className="absolute bottom-1 left-1 text-xs bg-brown-800/80 text-white px-1.5 py-0.5 rounded">
                       ภาพหลัก
                     </span>
                   )}
@@ -450,7 +450,7 @@ export function ProductFormFields({
           <button
             type="submit"
             disabled={submitting}
-            className="px-4 py-1.5 text-xs font-medium text-white bg-slate-800 rounded-lg hover:bg-slate-900 disabled:opacity-60 transition-all"
+            className="px-4 py-1.5 text-xs font-medium text-white bg-brown-800 rounded-lg hover:bg-brown-900 disabled:opacity-60 transition-all"
           >
             {submitting ? "กำลังบันทึก..." : submitLabel}
           </button>
@@ -463,7 +463,7 @@ export function ProductFormFields({
         {/* สรุป */}
         <div className="rounded-xl bg-white border border-slate-100 overflow-hidden">
           <div className="px-4 py-3 border-b border-slate-100">
-            <p className="text-sm font-semibold text-slate-800">สรุป</p>
+            <p className="text-sm font-semibold text-brown-800">สรุป</p>
           </div>
           <div className="px-4 py-3 flex flex-col gap-2.5">
             <div className="flex items-center justify-between">
@@ -478,17 +478,17 @@ export function ProductFormFields({
             </div>
             <div className="flex items-center justify-between">
               <span className="text-xs text-slate-400">หมวดหมู่</span>
-              <span className="text-xs font-medium text-slate-800">{categoryLabel}</span>
+              <span className="text-xs font-medium text-brown-800">{categoryLabel}</span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-xs text-slate-400">ราคา</span>
-              <span className="text-xs font-medium text-slate-800">
+              <span className="text-xs font-medium text-brown-800">
                 {form.product_price ? `฿${Number(form.product_price).toLocaleString()}` : "฿ —"}
               </span>
             </div>
             <div className="flex items-center justify-between">
               <span className="text-xs text-slate-400">หน่วย</span>
-              <span className="text-xs font-medium text-slate-800">{unitLabel}</span>
+              <span className="text-xs font-medium text-brown-800">{unitLabel}</span>
             </div>
           </div>
         </div>
@@ -496,7 +496,7 @@ export function ProductFormFields({
         {/* การมองเห็น */}
         <div className="rounded-xl bg-white border border-slate-100 overflow-hidden">
           <div className="px-4 py-3 border-b border-slate-100">
-            <p className="text-sm font-semibold text-slate-800">การมองเห็น</p>
+            <p className="text-sm font-semibold text-brown-800">การมองเห็น</p>
           </div>
           <div className="px-4 py-3 flex items-center justify-between gap-3">
             <div>
@@ -514,13 +514,13 @@ export function ProductFormFields({
         {/* สูตรที่ใช้ */}
         <div className="rounded-xl bg-white border border-slate-100 overflow-hidden">
           <div className="px-4 py-3 border-b border-slate-100">
-            <p className="text-sm font-semibold text-slate-800">สูตรที่ใช้</p>
+            <p className="text-sm font-semibold text-brown-800">สูตรที่ใช้</p>
             <p className="text-xs text-slate-400 mt-0.5">ผูกสูตรกับสินค้าเพื่อตัดสต็อกวัตถุดิบอัตโนมัติ</p>
           </div>
           <div className="px-4 py-3">
             <p className="text-xs text-slate-500">
               บันทึกสินค้านี้ก่อน แล้วไปสร้างสูตรที่{" "}
-              <a href="/owner/recipes" className="text-slate-800 underline font-medium">หน้าจัดการสูตร</a>{" "}
+              <a href="/owner/recipes" className="text-brown-800 underline font-medium">หน้าจัดการสูตร</a>{" "}
               แล้วเลือกผูกกับสินค้านี้ได้เลย
             </p>
           </div>

@@ -22,7 +22,7 @@ function OrderCard({ order, onClick }: { order: IProductionOrder; onClick: () =>
       className="bg-white border border-slate-100 rounded-xl p-3 mb-2.5 last:mb-0 hover:border-slate-300 hover:shadow-sm transition-all cursor-pointer"
     >
       <div className="flex items-center justify-between mb-1.5">
-        <p className="text-xs font-semibold text-slate-800 font-mono">{order.production_no}</p>
+        <p className="text-xs font-semibold text-brown-800 font-mono">{order.production_no}</p>
         <Tag style={{ background: srcCfg.bg, color: srcCfg.color, borderColor: "transparent" }} className="!text-xs !py-0 !leading-5 !m-0">
           {srcCfg.label}
         </Tag>
@@ -57,7 +57,7 @@ export default function ProductionStatusPage() {
   return (
     <>
       <div className="mb-5">
-        <h1 className="text-base font-semibold text-slate-800">สถานะการผลิต</h1>
+        <h1 className="text-base font-semibold text-brown-800">สถานะการผลิต</h1>
         <p className="text-xs text-slate-400 mt-0.5">ภาพรวมใบสั่งผลิตตามสถานะปัจจุบัน</p>
       </div>
 

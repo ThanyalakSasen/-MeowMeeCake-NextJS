@@ -138,10 +138,10 @@ function mapApiRecipe(
 
 function StatCard({ label, value, sub, color }: { label: string; value: string | number; sub: string; color?: string }) {
   return (
-    <div className="bg-white border border-slate-100 rounded-xl px-3.5 py-3">
+    <div className="bg-white border border-slate-100 rounded-xl px-4 py-3">
       <p className="text-xs text-slate-400 mb-1">{label}</p>
-      <p className="text-lg font-semibold" style={{ color: color ?? "#1e293b" }}>{value}</p>
-      <p className="text-xs text-slate-400 mt-0.5">{sub}</p>
+      <p className="text-xl font-semibold" style={{ color: color ?? "#1e293b" }}>{value}</p>
+      <p className="text-xs text-slate-400 mt-1">{sub}</p>
     </div>
   );
 }
@@ -199,7 +199,7 @@ function StepEditor({ steps, onChange }: { steps: RecipeStep[]; onChange: (s: Re
     <div>
       {steps.map((step, i) => (
         <div key={i} className="flex gap-2 mb-3">
-          <div className="w-6 h-6 rounded-full bg-slate-800 text-white flex items-center justify-center text-xs font-bold flex-shrink-0 mt-1">{step.order}</div>
+          <div className="w-6 h-6 rounded-full bg-brown-800 text-white flex items-center justify-center text-xs font-bold flex-shrink-0 mt-1">{step.order}</div>
           <div className="flex-1 flex flex-col gap-1.5">
             <Input size="small" value={step.title} onChange={(e) => update(i, "title", e.target.value)} placeholder="ชื่อขั้นตอน เช่น ตีเนย" />
             <Input.TextArea size="small" rows={2} value={step.description} onChange={(e) => update(i, "description", e.target.value)} placeholder="รายละเอียด..." />
@@ -247,7 +247,7 @@ function MainRecipeDrawer({ recipe, subMap, open, onClose }: {
         ].map((m) => (
           <div key={m.label} className="flex-1 bg-slate-50 rounded-lg p-2.5 text-center">
             <p className="text-xs text-slate-400">{m.label}</p>
-            <p className="text-xs font-semibold text-slate-800 mt-0.5">{m.value}</p>
+            <p className="text-xs font-semibold text-brown-800 mt-0.5">{m.value}</p>
           </div>
         ))}
       </div>
@@ -283,12 +283,12 @@ function MainRecipeDrawer({ recipe, subMap, open, onClose }: {
       <Divider className="!my-3"><span className="text-xs text-slate-400">ขั้นตอนการทำ</span></Divider>
 
       <Steps
-        direction="vertical"
+        orientation="vertical"
         size="small"
         current={recipe.steps.length}
         items={recipe.steps.map((s) => ({
           title: <span className="text-xs font-medium">{s.title}</span>,
-          description: <span className="text-xs text-slate-400">{s.description}{s.durationMinutes ? ` · ${s.durationMinutes} นาที` : ""}</span>,
+          content: <span className="text-xs text-slate-400">{s.description}{s.durationMinutes ? ` · ${s.durationMinutes} นาที` : ""}</span>,
         }))}
       />
     </Drawer>
@@ -341,7 +341,7 @@ function MainRecipeModal({ open, editTarget, subRecipes, products, ingredientOpt
       title={editTarget ? `แก้ไขสูตร — ${editTarget.name}` : "สร้างสูตรหลักใหม่"}
       open={open} onCancel={() => { form.resetFields(); setIngredients([]); setSubRefs([]); setSteps([]); onClose(); }}
       onOk={handleOk} okText={editTarget ? "บันทึก" : "สร้างสูตร"} cancelText="ยกเลิก"
-      okButtonProps={{ icon:<SaveOutlined />, className:"!bg-slate-800 !border-slate-800 hover:!bg-slate-900" }}
+      okButtonProps={{ icon:<SaveOutlined />, className:"!bg-brown-800 !border-brown-800 hover:!bg-brown-900" }}
       width={600} destroyOnHidden
     >
       <Divider className="!my-3" />
@@ -411,7 +411,7 @@ function MainRecipeCard({ recipe, onView, onEdit, onDelete }: {
               {recipe.productEmoji}
             </div>
             <div>
-              <p className="text-xs font-semibold text-slate-800">{recipe.name}</p>
+              <p className="text-xs font-semibold text-brown-800">{recipe.name}</p>
               <p className="text-xs text-slate-400 mt-0.5 flex items-center gap-1">
                 <LinkOutlined className="text-xs" />{recipe.productName}
               </p>
@@ -496,7 +496,7 @@ function SubRecipeModal({ open, editTarget, ingredientOptions, unitOptions, yiel
       title={editTarget ? `แก้ไข Sub-recipe — ${editTarget.name}` : "สร้าง Sub-recipe ใหม่"}
       open={open} onCancel={() => { form.resetFields(); setIngredients([]); setSteps([]); onClose(); }}
       onOk={handleOk} okText={editTarget ? "บันทึก" : "สร้าง Sub-recipe"} cancelText="ยกเลิก"
-      okButtonProps={{ icon:<SaveOutlined />, className:"!bg-slate-800 !border-slate-800 hover:!bg-slate-900" }}
+      okButtonProps={{ icon:<SaveOutlined />, className:"!bg-brown-800 !border-brown-800 hover:!bg-brown-900" }}
       width={560} destroyOnHidden
     >
       <Divider className="!my-3" />
@@ -736,7 +736,7 @@ export default function RecipePage() {
   const subColumns: ColumnsType<SubRecipe> = [
     {
       title: "ชื่อ Sub-recipe", key:"name",
-      render: (_,r) => (<div><p className="text-xs font-medium text-slate-800">{r.name}</p><p className="text-xs text-slate-400 font-mono">{r.sku}</p></div>),
+      render: (_,r) => (<div><p className="text-xs font-medium text-brown-800">{r.name}</p><p className="text-xs text-slate-400 font-mono">{r.sku}</p></div>),
     },
     {
       title: "หมวดหมู่", dataIndex:"category", key:"category", width:100,
@@ -744,7 +744,7 @@ export default function RecipePage() {
     },
     { title: "วัตถุดิบ", key:"ingredients", width:80, render:(_,r) => <span className="text-xs text-slate-500">{r.ingredients.length} รายการ</span> },
     { title: "Yield", key:"yield", width:90, render:(_,r) => <span className="text-xs text-slate-500">{r.yieldQty} {r.yieldUnit}</span> },
-    { title: "ต้นทุน", dataIndex:"costPerBatch", key:"cost", width:80, render:(v:number) => <span className="text-xs font-semibold text-slate-800">฿{v}</span> },
+    { title: "ต้นทุน", dataIndex:"costPerBatch", key:"cost", width:80, render:(v:number) => <span className="text-xs font-semibold text-brown-800">฿{v}</span> },
     {
       title: "ใช้ในสูตรหลัก", key:"usedIn", width:180,
       render: (_,r) => (
@@ -782,10 +782,10 @@ export default function RecipePage() {
       {/* ===== Recipe Content ===== */}
 
       <div className="flex items-start justify-between mb-5">
-        <div><h1 className="text-base font-semibold text-slate-800">จัดการสูตร</h1><p className="text-xs text-slate-400 mt-0.5">สูตรหลักผูกกับสินค้า และ Sub-recipe ที่นำไปใช้ซ้ำ</p></div>
+        <div><h1 className="text-base font-semibold text-brown-800">จัดการสูตร</h1><p className="text-xs text-slate-400 mt-0.5">สูตรหลักผูกกับสินค้า และ Sub-recipe ที่นำไปใช้ซ้ำ</p></div>
         <Button type="primary" icon={<PlusOutlined />}
           onClick={() => activeTab === "main" ? (setMainEditTarget(null), setMainFormOpen(true)) : (setSubEditTarget(null), setSubFormOpen(true))}
-          className="!bg-slate-800 !border-slate-800 hover:!bg-slate-900 !text-xs !h-8">
+          className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs !h-8">
           {activeTab === "main" ? "สร้างสูตรหลัก" : "สร้าง Sub-recipe"}
         </Button>
       </div>
@@ -804,7 +804,7 @@ export default function RecipePage() {
             onClick={() => setActiveTab(t.key)}
             className={`px-3 py-1.5 text-xs whitespace-nowrap border-none transition-colors ${
               activeTab === t.key
-                ? "bg-slate-100 text-slate-800 font-medium"
+                ? "bg-slate-100 text-brown-800 font-medium"
                 : "bg-transparent text-slate-400 hover:bg-slate-50 hover:text-slate-600"
             }`}
           >
@@ -831,7 +831,7 @@ export default function RecipePage() {
           {productsWithoutRecipe.length > 0 && (
             <Alert
               type="warning" showIcon className="mb-4"
-              message={<span className="text-xs">สินค้าที่ยังไม่มีสูตร: {productsWithoutRecipe.map((p) => `${p.emoji} ${p.name}`).join(", ")}</span>}
+              title={<span className="text-xs">สินค้าที่ยังไม่มีสูตร: {productsWithoutRecipe.map((p) => `${p.emoji} ${p.name}`).join(", ")}</span>}
             />
           )}
 

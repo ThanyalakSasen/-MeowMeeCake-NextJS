@@ -55,7 +55,7 @@ function StatusStats({
               )}
               {c.label}
             </p>
-            <p className="text-lg font-semibold text-slate-800">{countFor(c.key)}</p>
+            <p className="text-xl font-semibold text-brown-800">{countFor(c.key)}</p>
           </button>
         );
       })}
@@ -81,7 +81,7 @@ export default function PlanOrPurchaseOrderPage() {
   const columns: ColumnsType<ProductionOrderRow> = [
     {
       title: "เลขที่ใบสั่งผลิต", key: "production_no", width: 150,
-      render: (_, r) => <span className="text-xs font-semibold text-slate-800 font-mono">{r.production_no}</span>,
+      render: (_, r) => <span className="text-xs font-semibold text-brown-800 font-mono">{r.production_no}</span>,
     },
     {
       title: "วันที่ผลิต", key: "production_date", width: 110,
@@ -123,11 +123,11 @@ export default function PlanOrPurchaseOrderPage() {
     <>
       <div className="flex items-start justify-between mb-5">
         <div>
-          <h1 className="text-base font-semibold text-slate-800">แผนการผลิต / ใบสั่งผลิต</h1>
+          <h1 className="text-base font-semibold text-brown-800">แผนการผลิต / ใบสั่งผลิต</h1>
           <p className="text-xs text-slate-400 mt-0.5">จัดการใบสั่งผลิตทั้งหมด {orders.length} รายการ</p>
         </div>
         <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateOpen(true)}
-          className="!bg-slate-800 !border-slate-800 hover:!bg-slate-900 !text-xs !h-8">
+          className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs !h-8">
           สร้างใบสั่งผลิต
         </Button>
       </div>

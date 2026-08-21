@@ -4,15 +4,16 @@ import { useState, useMemo, useEffect } from "react";
 import {
   Button, Input, Select, Modal, Form, InputNumber,
   DatePicker, Tag, Tooltip, Popconfirm, message,
-  Progress, Empty, Divider, Switch,
+  Progress, Empty, Divider, Switch, Checkbox,
 } from "antd";
 import {
   PlusOutlined, CopyOutlined, EditOutlined,
   DeleteOutlined, SaveOutlined, PercentageOutlined,
-  DollarOutlined, CarOutlined,
+  DollarOutlined, CarOutlined, ShopOutlined, GlobalOutlined,
 } from "@ant-design/icons";
 import dayjs from "dayjs";
 import "dayjs/locale/th";
+import { PromotionChannel, CHANNEL_LABEL_TH } from "@/lib/promotionChannel";
 
 dayjs.locale("th");
 
@@ -41,6 +42,7 @@ interface Coupon {
   perCustomer: number;
   status: CouponStatus;
   isActive: boolean;
+  channels: PromotionChannel[];
 }
 
 // --- Constants ---
@@ -82,6 +84,7 @@ interface RawApiPromotion {
   start_date?: string | null;
   end_date?: string | null;
   is_active?: boolean;
+  applicable_channels?: string[];
 }
 
 function toNumber(v: unknown): number {
@@ -120,6 +123,7 @@ function mapApiCoupon(raw: RawApiPromotion): Coupon {
     perCustomer: raw.max_user_per_user ?? 1,
     status: deriveCouponStatus(raw),
     isActive: raw.is_active ?? true,
+    channels: (raw.applicable_channels?.length ? raw.applicable_channels : ["online", "instore"]) as PromotionChannel[],
   };
 }
 
@@ -178,7 +182,7 @@ function CouponCard({
           {/* Header */}
           <div className="flex items-start justify-between mb-2">
             <div>
-              <p className="text-sm font-bold tracking-wider text-slate-800 font-mono">{coupon.code}</p>
+              <p className="text-sm font-bold tracking-wider text-brown-800 font-mono">{coupon.code}</p>
               {coupon.name && <p className="text-xs text-slate-400 mt-0.5">{coupon.name}</p>}
             </div>
             <div className="flex items-center gap-1">
@@ -215,7 +219,7 @@ function CouponCard({
                 <span>{pct}%</span>
               </div>
               <Progress percent={pct} showInfo={false} size="small"
-                strokeColor={typeCfg.color} trailColor="#f1f5f9" />
+                strokeColor={typeCfg.color} railColor="#f1f5f9" />
             </div>
           ) : (
             <p className="text-xs text-slate-400 mb-2">ใช้ไปแล้ว {coupon.usedCount} ครั้ง (ไม่จำกัด)</p>
@@ -245,15 +249,27 @@ function CouponCard({
 
       {/* Footer */}
       <div className="flex items-center justify-between px-3.5 py-2 border-t border-slate-100 bg-slate-50">
-        <Tag color={statusCfg.antColor} className="!text-xs !py-0 !leading-5 !m-0">
-          {statusCfg.label}
-        </Tag>
+        <div className="flex items-center gap-1">
+          <Tag color={statusCfg.antColor} className="!text-xs !py-0 !leading-5 !m-0">
+            {statusCfg.label}
+          </Tag>
+          {coupon.channels.includes("instore") && (
+            <Tooltip title="ใช้ได้หน้าร้าน">
+              <Tag icon={<ShopOutlined />} className="!text-xs !py-0 !leading-5 !m-0">หน้าร้าน</Tag>
+            </Tooltip>
+          )}
+          {coupon.channels.includes("online") && (
+            <Tooltip title="ใช้ได้ออนไลน์">
+              <Tag icon={<GlobalOutlined />} className="!text-xs !py-0 !leading-5 !m-0">ออนไลน์</Tag>
+            </Tooltip>
+          )}
+        </div>
         <Switch
           size="small"
           checked={coupon.isActive}
           disabled={isExpired}
           onChange={() => onToggle(coupon.id)}
-          className={coupon.isActive ? "!bg-slate-800" : ""}
+          className={coupon.isActive ? "!bg-brown-800" : ""}
           aria-label={`Toggle ${coupon.code}`}
         />
       </div>
@@ -275,6 +291,10 @@ function CouponFormModal({
 
   const handleOk = async () => {
     const values = await form.validateFields();
+    const channels: PromotionChannel[] = [
+      ...(values.chInstore ? (["instore"] as const) : []),
+      ...(values.chOnline ? (["online"] as const) : []),
+    ];
     onSave({
       code:          values.code?.toUpperCase().replace(/\s/g, ""),
       name:          values.name,
@@ -287,6 +307,7 @@ function CouponFormModal({
       endDate:       values.dateRange?.[1]?.format("YYYY-MM-DD") ?? null,
       usageLimit:    values.usageLimit ?? null,
       perCustomer:   values.perCustomer ?? 1,
+      channels:      channels.length > 0 ? channels : (["online", "instore"] as PromotionChannel[]),
     });
     form.resetFields();
     onClose();
@@ -300,7 +321,7 @@ function CouponFormModal({
       onOk={handleOk}
       okText={isEdit ? "บันทึกการแก้ไข" : "สร้างคูปอง"}
       cancelText="ยกเลิก"
-      okButtonProps={{ icon: <SaveOutlined />, className: "!bg-slate-800 !border-slate-800 hover:!bg-slate-900" }}
+      okButtonProps={{ icon: <SaveOutlined />, className: "!bg-brown-800 !border-brown-800 hover:!bg-brown-900" }}
       width={480}
       destroyOnHidden
     >
@@ -322,6 +343,8 @@ function CouponFormModal({
           dateRange: editTarget?.startDate && editTarget?.endDate
             ? [dayjs(editTarget.startDate), dayjs(editTarget.endDate)]
             : undefined,
+          chInstore: editTarget ? editTarget.channels.includes("instore") : true,
+          chOnline:  editTarget ? editTarget.channels.includes("online") : true,
         }}
       >
         {/* Code + Name */}
@@ -374,6 +397,18 @@ function CouponFormModal({
             ]} />
           </Form.Item>
         </div>
+
+        {/* ช่องทางที่ใช้ได้ */}
+        <Form.Item label="ใช้ได้กับช่องทาง" required>
+          <div className="flex items-center gap-4">
+            <Form.Item name="chInstore" valuePropName="checked" noStyle>
+              <Checkbox><ShopOutlined className="mr-1" />หน้าร้าน (POS)</Checkbox>
+            </Form.Item>
+            <Form.Item name="chOnline" valuePropName="checked" noStyle>
+              <Checkbox><GlobalOutlined className="mr-1" />ออนไลน์</Checkbox>
+            </Form.Item>
+          </div>
+        </Form.Item>
 
         {/* Date range */}
         <Form.Item name="dateRange" label="ช่วงวันที่โปรโมชัน">
@@ -469,6 +504,7 @@ export default function CouponPage() {
       max_user_per_user: values.perCustomer ?? 1,
       start_date: values.startDate ?? dayjs().format("YYYY-MM-DD"),
       end_date: values.endDate ?? dayjs().add(1, "year").format("YYYY-MM-DD"),
+      applicable_channels: values.channels ?? ["online", "instore"],
       created_by: ownerId,
     };
     try {
@@ -530,11 +566,11 @@ export default function CouponPage() {
       {/* Header */}
       <div className="flex items-start justify-between mb-5">
         <div>
-          <h1 className="text-base font-semibold text-slate-800">คูปอง / ส่วนลด</h1>
+          <h1 className="text-base font-semibold text-brown-800">คูปอง / ส่วนลด</h1>
           <p className="text-xs text-slate-400 mt-0.5">สร้างและจัดการคูปองโปรโมชันสำหรับลูกค้า</p>
         </div>
         <Button type="primary" icon={<PlusOutlined />} onClick={openAdd}
-          className="!bg-slate-800 !border-slate-800 hover:!bg-slate-900 !text-xs !h-8">
+          className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs !h-8">
           สร้างคูปองใหม่
         </Button>
       </div>
@@ -555,7 +591,7 @@ export default function CouponPage() {
               onClick={() => setTab(t.value)}
               className={`px-3 py-1.5 text-xs whitespace-nowrap border-none transition-colors ${
                 tab === t.value
-                  ? "bg-slate-100 text-slate-800 font-medium"
+                  ? "bg-slate-100 text-brown-800 font-medium"
                   : "bg-transparent text-slate-400 hover:bg-slate-50 hover:text-slate-600"
               }`}
             >

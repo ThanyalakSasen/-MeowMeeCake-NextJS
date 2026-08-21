@@ -133,7 +133,7 @@ function StatCard({ label, value, color, icon }: {
       </div>
       <div>
         <p className="text-xs text-slate-400">{label}</p>
-        <p className="text-xl font-semibold text-slate-800">{value}</p>
+        <p className="text-xl font-semibold text-brown-800">{value}</p>
       </div>
     </div>
   );
@@ -160,7 +160,7 @@ function NotifDrawer({ notif, open, onClose }: {
             type="primary"
             block
             href={notif.link}
-            className="!bg-slate-800 !border-slate-800"
+            className="!bg-brown-800 !border-brown-800"
           >
             ไปที่รายการ →
           </Button>
@@ -176,7 +176,7 @@ function NotifDrawer({ notif, open, onClose }: {
         </div>
 
         <div>
-          <p className="text-sm font-semibold text-slate-800 mb-1">{notif.title}</p>
+          <p className="text-sm font-semibold text-brown-800 mb-1">{notif.title}</p>
           <p className="text-xs text-slate-500 leading-relaxed">{notif.message}</p>
         </div>
 
@@ -370,7 +370,7 @@ export default function NotificationHistoryPage() {
           role="button"
           aria-label={`ดูรายละเอียด: ${record.title}`}
         >
-          <p className={`text-xs mb-0.5 ${record.read ? "text-slate-600 font-normal" : "text-slate-800 font-semibold"}`}>
+          <p className={`text-xs mb-0.5 ${record.read ? "text-slate-600 font-normal" : "text-brown-800 font-semibold"}`}>
             {record.title}
           </p>
           <p className="text-xs text-slate-400 line-clamp-1">{record.message}</p>
@@ -462,9 +462,9 @@ export default function NotificationHistoryPage() {
       {/* ===== Notification History Content ===== */}
 
       {/* Header */}
-      <div className="mb-6 flex items-center justify-between rounded-xl border border-gray-100 bg-white p-6 shadow-sm">
+      <div className="flex items-start justify-between mb-5">
         <div>
-          <h1 className="text-base font-semibold text-slate-800">ประวัติการแจ้งเตือน</h1>
+          <h1 className="text-base font-semibold text-brown-800">ประวัติการแจ้งเตือน</h1>
           <p className="text-xs text-slate-400 mt-0.5">
             ประวัติการแจ้งเตือนทั้งหมด {notifications.length} รายการ
             {unreadCount > 0 && (

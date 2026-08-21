@@ -14,6 +14,7 @@ import {
   StockTransaction, TransactionType, TRANSACTION_CONFIG, Ingredient,
 } from "@/types/Ingredienttypes";
 import { mapApiIngredient, RawIngredient } from "../page";
+import { exportToCsv, forceText } from "@/lib/exportCsv";
 
 dayjs.locale("th");
 
@@ -84,7 +85,7 @@ function BarItem({ label, value, max, color }: { label: string; value: number; m
         <span className="text-slate-600">{label}</span>
         <span className="font-medium text-slate-700">{value}</span>
       </div>
-      <Progress percent={pct} showInfo={false} size="small" strokeColor={color} trailColor="#f1f5f9" />
+      <Progress percent={pct} showInfo={false} size="small" strokeColor={color} railColor="#f1f5f9" />
     </div>
   );
 }
@@ -114,7 +115,7 @@ function HistoryItem({ tx, onClick }: { tx: StockTransaction; onClick: () => voi
         {tx.ingredientEmoji}
       </div>
       <div className="flex-1 min-w-0">
-        <p className="text-xs font-semibold text-slate-800">{tx.ingredientName}</p>
+        <p className="text-xs font-semibold text-brown-800">{tx.ingredientName}</p>
         <p className="text-xs text-slate-400 mt-0.5">
           {tx.poRef ? `${tx.poRef} · ` : ""}{tx.performedBy} · {dayjs(tx.createdAt).format("HH:mm น.")}
           {tx.note && ` · ${tx.note}`}
@@ -161,7 +162,7 @@ function LogTransactionModal({ open, ingredients, staff, onClose, onSave }: {
       onOk={handleOk}
       okText="บันทึกรายการ"
       cancelText="ยกเลิก"
-      okButtonProps={{ icon: <SaveOutlined />, className: "!bg-slate-800 !border-slate-800 hover:!bg-slate-900" }}
+      okButtonProps={{ icon: <SaveOutlined />, className: "!bg-brown-800 !border-brown-800 hover:!bg-brown-900" }}
       width={420} destroyOnHidden
     >
       <Divider className="!my-3" />
@@ -318,6 +319,31 @@ export default function IngredientHistoryPage() {
     }
   };
 
+  // --- Export ประวัติการเบิกใช้ (CSV) ตามตัวกรองที่แสดงอยู่บนหน้าจอ ---
+  const handleExport = () => {
+    if (filtered.length === 0) {
+      messageApi.info("ไม่มีข้อมูลให้ Export ในตัวกรองนี้");
+      return;
+    }
+    const headers = ["วันที่", "เวลา", "วัตถุดิบ", "ประเภท", "จำนวน", "หน่วย", "อ้างอิง (PO)", "ผู้ดำเนินการ", "หมายเหตุ"];
+    const rows = filtered.map((t) => {
+      const cfg = TRANSACTION_CONFIG[t.type];
+      return [
+        forceText(dayjs(t.createdAt).format("DD/MM/YYYY")),
+        forceText(dayjs(t.createdAt).format("HH:mm")),
+        t.ingredientName,
+        cfg.label,
+        `${cfg.sign}${t.qty}`,
+        t.unit,
+        t.poRef ?? "",
+        t.performedBy,
+        t.note,
+      ];
+    });
+    exportToCsv(`ประวัติการเบิกใช้วัตถุดิบ_${selectedMonth}`, headers, rows);
+    messageApi.success(`Export ประวัติการเบิกใช้ ${filtered.length} รายการเรียบร้อยแล้ว`);
+  };
+
   // Table columns
   const columns: ColumnsType<StockTransaction> = [
     {
@@ -325,7 +351,7 @@ export default function IngredientHistoryPage() {
       render: (_, r) => (
         <div className="flex items-center gap-2">
           <div className="w-7 h-7 rounded-lg flex items-center justify-center text-sm border border-slate-100 flex-shrink-0" style={{ background: r.emojiColor }}>{r.ingredientEmoji}</div>
-          <p className="text-xs font-medium text-slate-800">{r.ingredientName}</p>
+          <p className="text-xs font-medium text-brown-800">{r.ingredientName}</p>
         </div>
       ),
     },
@@ -364,11 +390,11 @@ export default function IngredientHistoryPage() {
       {contextHolder}
       {/* ===== History Content ===== */}
       <div className="flex items-start justify-between mb-5">
-        <div><h1 className="text-base font-semibold text-slate-800">ประวัติการเบิกใช้</h1><p className="text-xs text-slate-400 mt-0.5">บันทึกการเบิก-รับ-ปรับปริมาณวัตถุดิบ</p></div>
+        <div><h1 className="text-base font-semibold text-brown-800">ประวัติการเบิกใช้</h1><p className="text-xs text-slate-400 mt-0.5">บันทึกการเบิก-รับ-ปรับปริมาณวัตถุดิบ</p></div>
         <div className="flex gap-2 flex-shrink-0">
-          <Button icon={<DownloadOutlined />} className="!text-xs !h-8" onClick={() => messageApi.success("กำลัง Export...")}>Export</Button>
+          <Button type="primary" icon={<DownloadOutlined />} className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs !h-8" onClick={handleExport}>Export</Button>
           <Button type="primary" icon={<PlusOutlined />} onClick={() => setLogOpen(true)}
-            className="!bg-slate-800 !border-slate-800 hover:!bg-slate-900 !text-xs !h-8">บันทึกรายการ</Button>
+            className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs !h-8">บันทึกรายการ</Button>
         </div>
       </div>
 
@@ -414,7 +440,7 @@ export default function IngredientHistoryPage() {
         <div className="flex flex-col gap-3">
           {/* Bar chart */}
           <div className="bg-white border border-slate-100 rounded-xl overflow-hidden">
-            <div className="px-4 py-3 border-b border-slate-100"><p className="text-sm font-semibold text-slate-800">วัตถุดิบที่ใช้มากสุด</p></div>
+            <div className="px-4 py-3 border-b border-slate-100"><p className="text-sm font-semibold text-brown-800">วัตถุดิบที่ใช้มากสุด</p></div>
             <div className="px-4 py-3">
               {usageSorted.length === 0 ? (
                 <p className="text-xs text-slate-400 text-center py-4">ยังไม่มีข้อมูล</p>
@@ -426,7 +452,7 @@ export default function IngredientHistoryPage() {
 
           {/* Summary */}
           <div className="bg-white border border-slate-100 rounded-xl overflow-hidden">
-            <div className="px-4 py-3 border-b border-slate-100"><p className="text-sm font-semibold text-slate-800">สรุป{monthOptions.find((m) => m.value === selectedMonth)?.label}</p></div>
+            <div className="px-4 py-3 border-b border-slate-100"><p className="text-sm font-semibold text-brown-800">สรุป{monthOptions.find((m) => m.value === selectedMonth)?.label}</p></div>
             <div className="px-4 py-3 flex flex-col gap-2">
               {[
                 { label: "รับเข้าทั้งหมด",  value: String(receiveCount) + " ครั้ง", color: "#15803d" },
@@ -446,7 +472,7 @@ export default function IngredientHistoryPage() {
 
       {/* Full table */}
       <div className="mt-4">
-        <p className="text-sm font-semibold text-slate-800 mb-3">ตารางรายการทั้งหมด</p>
+        <p className="text-sm font-semibold text-brown-800 mb-3">ตารางรายการทั้งหมด</p>
         <DataTable<StockTransaction>
           data={transactions}
           columns={columns}

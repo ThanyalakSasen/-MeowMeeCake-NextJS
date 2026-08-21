@@ -222,18 +222,20 @@ export default function DashboardPage() {
   return (
     <>
       {/* Header */}
-      <div className="mb-6 flex items-center justify-between rounded-xl border border-gray-100 bg-white p-6 shadow-sm">
-        <h1 className="text-2xl font-semibold text-gray-900">ภาพรวมร้าน</h1>
-        <p className="mt-1 text-base text-gray-500">ข้อมูล ณ วันที่ {dayjs().format("D MMMM YYYY")}</p>
+      <div className="flex items-start justify-between mb-5">
+        <div>
+          <h1 className="text-base font-semibold text-brown-800">ภาพรวมร้าน</h1>
+          <p className="text-xs text-slate-400 mt-0.5">ข้อมูล ณ วันที่ {dayjs().format("D MMMM YYYY")}</p>
+        </div>
       </div>
 
       {/* Stat cards */}
-      <div className="grid grid-cols-2 gap-4 mb-6 lg:grid-cols-4">
+      <div className="grid grid-cols-2 gap-3 mb-5 lg:grid-cols-4">
         {stats.map((s) => (
-          <div key={s.label} className="rounded-xl bg-white border border-gray-100 p-4">
-            <p className="text-base text-gray-400">{s.label}</p>
-            <p className="mt-1 text-2xl font-semibold text-gray-900">{s.value}</p>
-            <p className={`mt-1 text-base ${s.color}`}>{s.sub}</p>
+          <div key={s.label} className="bg-white border border-slate-100 rounded-xl px-4 py-3">
+            <p className="text-xs text-slate-400 mb-1">{s.label}</p>
+            <p className="text-xl font-semibold" style={{ color: "#1e293b" }}>{s.value}</p>
+            <p className={`text-xs mt-1 ${s.color}`}>{s.sub}</p>
           </div>
         ))}
       </div>
@@ -242,7 +244,7 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 gap-4 mb-4 lg:grid-cols-3">
         <div className="lg:col-span-2 rounded-xl bg-white border border-gray-100 overflow-hidden">
           <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-            <h2 className="text-base font-medium text-gray-900">ออเดอร์ล่าสุด</h2>
+            <h2 className="text-base font-medium text-brown-900">ออเดอร์ล่าสุด</h2>
             <a href="/owner/orders/manageOrders" className="text-base text-blue-500 hover:text-blue-600 transition-colors">
               ดูทั้งหมด →
             </a>
@@ -285,7 +287,7 @@ export default function DashboardPage() {
         {/* Low stock */}
         <div className="rounded-xl bg-white border border-gray-100 overflow-hidden">
           <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-            <h2 className="text-base font-medium text-gray-900">วัตถุดิบใกล้หมด</h2>
+            <h2 className="text-base font-medium text-brown-900">วัตถุดิบใกล้หมด</h2>
             <span className="rounded-full bg-red-50 px-2.5 py-0.5 text-sm font-medium text-red-500">{lowStock.length} รายการ</span>
           </div>
           {lowStock.length === 0 ? (
@@ -295,7 +297,7 @@ export default function DashboardPage() {
               {lowStock.map((ing) => (
                 <li key={ing.name} className="flex items-center justify-between px-5 py-3">
                   <div>
-                    <p className="text-base font-medium text-gray-800">{ing.name}</p>
+                    <p className="text-base font-medium text-brown-800">{ing.name}</p>
                     <p className="text-base text-gray-400">ขั้นต่ำ {ing.threshold} {ing.unit}</p>
                   </div>
                   <span className="text-base font-semibold text-red-500">{ing.remaining} {ing.unit}</span>
@@ -315,7 +317,7 @@ export default function DashboardPage() {
       <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
         <div className="rounded-xl bg-white border border-gray-100 overflow-hidden">
           <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-            <h2 className="text-base font-medium text-gray-900">สินค้าขายดี</h2>
+            <h2 className="text-base font-medium text-brown-900">สินค้าขายดี</h2>
           </div>
           {topProducts.length === 0 ? (
             <p className="px-5 py-8 text-center text-sm text-gray-400">ยังไม่มีข้อมูลยอดขาย</p>
@@ -326,7 +328,7 @@ export default function DashboardPage() {
                   <div className="flex items-center justify-between mb-1.5">
                     <div className="flex items-center gap-2">
                       <span className="text-sm font-medium text-gray-400 w-4">{i + 1}</span>
-                      <span className="text-base text-gray-800">{p.name}</span>
+                      <span className="text-base text-brown-800">{p.name}</span>
                     </div>
                     <div className="text-right">
                       <span className="text-base font-medium text-gray-700">{formatCurrency(p.revenue)}</span>
@@ -344,7 +346,7 @@ export default function DashboardPage() {
 
         <div className="rounded-xl bg-white border border-gray-100 overflow-hidden">
           <div className="flex items-center justify-between px-5 py-4 border-b border-gray-100">
-            <h2 className="text-base font-medium text-gray-900">สถานะการผลิต</h2>
+            <h2 className="text-base font-medium text-brown-900">สถานะการผลิต</h2>
             <a href="/owner/production/productionstatus" className="text-base text-blue-500 hover:text-blue-600 transition-colors">
               ดูทั้งหมด →
             </a>
@@ -358,7 +360,7 @@ export default function DashboardPage() {
                 return (
                   <li key={p.productionNo} className="flex items-start justify-between px-5 py-3">
                     <div>
-                      <p className="text-base font-medium text-gray-800">{p.name}</p>
+                      <p className="text-base font-medium text-brown-800">{p.name}</p>
                       <p className="text-sm text-gray-400 mt-0.5">{p.productionNo} · กำหนด {p.due}</p>
                     </div>
                     <span className={`ml-3 mt-0.5 flex-shrink-0 inline-flex rounded-full px-2.5 py-0.5 text-sm font-medium ${cfg.className}`}>

@@ -137,7 +137,7 @@ function SectionCard({
   return (
     <div className={`rounded-xl bg-white border overflow-hidden mb-4 last:mb-0 ${danger ? "border-red-100" : "border-slate-100"}`}>
       <div className={`px-4 py-3 border-b ${danger ? "border-red-100" : "border-slate-100"}`}>
-        <p className="text-sm font-semibold text-slate-800">{title}</p>
+        <p className="text-sm font-semibold text-brown-800">{title}</p>
         {description && <p className="text-xs text-slate-400 mt-0.5">{description}</p>}
       </div>
       <div className="p-4 flex flex-col gap-3">{children}</div>
@@ -169,10 +169,10 @@ function FormField({
 }
 
 const inputCls =
-  "w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs text-slate-800 bg-white outline-none placeholder:text-slate-400 focus:border-slate-400 focus:ring-2 focus:ring-slate-200 transition-all";
+  "w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs text-brown-800 bg-white outline-none placeholder:text-slate-400 focus:border-slate-400 focus:ring-2 focus:ring-slate-200 transition-all";
 
 const selectCls =
-  "w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs text-slate-800 bg-white outline-none cursor-pointer focus:border-slate-400 focus:ring-2 focus:ring-slate-200 transition-all appearance-none bg-[url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2212%22%20height%3D%2212%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2394a3b8%22%20stroke-width%3D%222%22%3E%3Cpath%20d%3D%22m6%209%206%206%206-6%22/%3E%3C/svg%3E')] bg-no-repeat bg-[right_10px_center] pr-7";
+  "w-full px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs text-brown-800 bg-white outline-none cursor-pointer focus:border-slate-400 focus:ring-2 focus:ring-slate-200 transition-all appearance-none bg-[url('data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%2212%22%20height%3D%2212%22%20viewBox%3D%220%200%2024%2024%22%20fill%3D%22none%22%20stroke%3D%22%2394a3b8%22%20stroke-width%3D%222%22%3E%3Cpath%20d%3D%22m6%209%206%206%206-6%22/%3E%3C/svg%3E')] bg-no-repeat bg-[right_10px_center] pr-7";
 
 function Toggle({
   checked,
@@ -193,7 +193,7 @@ function Toggle({
       />
       <span
         className={`absolute inset-0 rounded-full border transition-colors duration-150 ${
-          checked ? "bg-slate-800 border-slate-800" : "bg-slate-200 border-slate-200"
+          checked ? "bg-brown-800 border-brown-800" : "bg-slate-200 border-slate-200"
         }`}
       />
       <span
@@ -439,9 +439,9 @@ function EditEmployeeContent() {
       {/* ===== Edit Employee Content ===== */}
 
       {/* Page header */}
-      <div className="mb-6 flex items-center justify-between rounded-xl border border-gray-100 bg-white p-6 shadow-sm">
+      <div className="flex items-start justify-between mb-5">
         <div>
-          <h1 className="text-base font-semibold text-slate-800">แก้ไขข้อมูลพนักงาน</h1>
+          <h1 className="text-base font-semibold text-brown-800">แก้ไขข้อมูลพนักงาน</h1>
           <p className="text-xs text-slate-400 mt-0.5">{source.user_fullname} · {roleLabel}</p>
           <div className="flex flex-wrap gap-1.5 mt-2">
             <MetaChip label="รหัสพนักงาน" value={`#${source.id}`} />
@@ -549,7 +549,7 @@ function EditEmployeeContent() {
                 <>
                   <button
                     type="button"
-                    className="text-xs font-medium text-slate-600 hover:text-slate-800 transition-colors text-left w-fit"
+                    className="text-xs font-medium text-slate-600 hover:text-brown-800 transition-colors text-left w-fit"
                     onClick={() => setChangePassword((v) => !v)}
                   >
                     {changePassword ? "− ยกเลิกการตั้งรหัสผ่านใหม่" : "+ ตั้งรหัสผ่านใหม่"}
@@ -623,7 +623,7 @@ function EditEmployeeContent() {
                           : "border-slate-200 bg-white hover:bg-slate-50"
                       }`}
                     >
-                      <p className={`text-xs font-medium ${form.employment_type === t.value ? "text-slate-800" : "text-slate-700"}`}>
+                      <p className={`text-xs font-medium ${form.employment_type === t.value ? "text-brown-800" : "text-slate-700"}`}>
                         {t.label}
                       </p>
                       <p className="text-xs text-slate-400 mt-0.5">{t.desc}</p>
@@ -691,7 +691,7 @@ function EditEmployeeContent() {
               </button>
               <button
                 type="submit"
-                className="px-4 py-1.5 text-xs font-medium text-white bg-slate-800 rounded-lg hover:bg-slate-900 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
+                className="px-4 py-1.5 text-xs font-medium text-white bg-brown-800 rounded-lg hover:bg-brown-900 transition-all disabled:opacity-50 disabled:cursor-not-allowed"
                 disabled={submitting}
               >
                 {submitting ? "กำลังบันทึก..." : "บันทึกการแก้ไข"}
@@ -704,7 +704,7 @@ function EditEmployeeContent() {
             {/* รูปโปรไฟล์ */}
             <div className="rounded-xl bg-white border border-slate-100 overflow-hidden">
               <div className="px-4 py-3 border-b border-slate-100">
-                <p className="text-sm font-semibold text-slate-800">รูปโปรไฟล์</p>
+                <p className="text-sm font-semibold text-brown-800">รูปโปรไฟล์</p>
               </div>
               <div className="p-4 flex flex-col items-center gap-2.5">
                 <label
@@ -737,7 +737,7 @@ function EditEmployeeContent() {
             {/* การตั้งค่าบัญชี */}
             <div className="rounded-xl bg-white border border-slate-100 overflow-hidden">
               <div className="px-4 py-3 border-b border-slate-100">
-                <p className="text-sm font-semibold text-slate-800">การตั้งค่าบัญชี</p>
+                <p className="text-sm font-semibold text-brown-800">การตั้งค่าบัญชี</p>
               </div>
               <div className="p-4 flex flex-col gap-3">
                 <ToggleRow
@@ -769,12 +769,12 @@ function EditEmployeeContent() {
             {/* สรุป */}
             <div className="rounded-xl bg-white border border-slate-100 overflow-hidden">
               <div className="px-4 py-3 border-b border-slate-100">
-                <p className="text-sm font-semibold text-slate-800">สรุป</p>
+                <p className="text-sm font-semibold text-brown-800">สรุป</p>
               </div>
               <div className="px-4 py-3 flex flex-col gap-2.5">
                 <div className="flex items-center justify-between">
                   <span className="text-xs text-slate-400">ตำแหน่ง</span>
-                  <span className="text-xs font-medium text-slate-800">{roleLabel}</span>
+                  <span className="text-xs font-medium text-brown-800">{roleLabel}</span>
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-xs text-slate-400">ประเภท</span>
@@ -788,7 +788,7 @@ function EditEmployeeContent() {
                 </div>
                 <div className="flex items-center justify-between">
                   <span className="text-xs text-slate-400">การเข้าสู่ระบบ</span>
-                  <span className="text-xs font-medium text-slate-800">
+                  <span className="text-xs font-medium text-brown-800">
                     {source.auth_provider === "google" ? "Google" : "รหัสผ่าน (Local)"}
                   </span>
                 </div>

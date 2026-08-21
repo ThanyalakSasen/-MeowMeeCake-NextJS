@@ -3,14 +3,15 @@
 import { useMemo, useState, useEffect } from "react";
 import Table, { DataTableAction } from "@/app/components/table";
 import {
-  Segmented, Input, InputNumber, Button, Drawer, Divider, Tag, Empty, Popconfirm, message,
+  Segmented, Input, InputNumber, Button, Drawer, Divider, Tag, Empty, Popconfirm, message, Select,
 } from "antd";
 import {
-  SearchOutlined, ShoppingCartOutlined, DeleteOutlined, EyeOutlined, CloseOutlined,
+  SearchOutlined, ShoppingCartOutlined, DeleteOutlined, EyeOutlined, CloseOutlined, TagOutlined,
 } from "@ant-design/icons";
 import dayjs from "dayjs";
 import type { ColumnsType } from "antd/es/table";
 import { formatCurrency } from "@/types/orderTypes";
+import { isInstoreChannel, isPromotionCurrentlyValid, calcPromotionDiscount } from "@/lib/promotionChannel";
 
 // ==============================================
 // คำสั่งซื้อหน้าร้าน (POS) — ขายหน้าร้านแบบรวดเร็ว + ประวัติคำสั่งซื้อวันนี้
@@ -48,14 +49,39 @@ interface CatalogProduct {
   emoji: string;
   gradient: [string, string];
   stock: number;
+  imageUrl: string | null; // รูปสินค้าจริง — ไม่มีก็ fallback เป็น emoji + gradient เหมือนเดิม
+}
+
+interface BundleCartItem {
+  productId: string;
+  name: string;
+  unitPrice: number;
+  qty: number; // จำนวนต่อแพ็กเกจ 1 ชุด
 }
 
 interface CartLine {
-  productId: string;
+  productId: string; // สินค้า = _id จริง, แพ็กเกจ = `bundle:${bundleId}` (กันชนกับ product _id)
   name: string;
-  price: number;
+  price: number; // ราคาต่อชุดที่แสดง (ราคาสินค้า หรือราคาแพ็กเกจที่ลดแล้ว)
   unit: string;
   qty: number;
+  kind: "product" | "bundle";
+  bundleId?: string;
+  bundleItems?: BundleCartItem[];
+  bundleOriginalPrice?: number; // ราคารวมปกติของสินค้าในแพ็กเกจ 1 ชุด (ก่อนลด)
+}
+
+// แพ็กเกจพิเศษที่ยังใช้งานได้ (active + ยังไม่หมดเขต) — ขายที่หน้าร้านได้เหมือนสินค้าปกติ
+interface BundleOption {
+  id: string;
+  name: string;
+  tagline: string;
+  items: BundleCartItem[];
+  originalPrice: number;
+  bundlePrice: number;
+  gradientFrom: string;
+  gradientTo: string;
+  soldCount: number;
 }
 
 interface InStoreOrderItem {
@@ -79,8 +105,23 @@ interface InStoreOrder {
   cashier: string;
 }
 
+// โปรโมชั่นที่ใช้ได้กับ "หน้าร้าน" เท่านั้น (กรองจาก applicable_channels ตอนโหลดข้อมูล)
+interface PromotionOption {
+  id: string;
+  code: string;
+  name: string;
+  discount_type: "Percentage" | "Amount" | "FreeShipping";
+  discount_value: number;
+  min_order_amount: number | null;
+  max_discount_amount: number | null;
+  used_count: number;
+}
+
 // --- API mapping ---
 // เฉพาะสินค้าพร้อมขายหน้าร้าน (product_type: "ready" — ไม่รวมพรีออเดอร์ที่ต้องใช้เวลาผลิต)
+
+// ค่าพิเศษของ categoryFilter ที่หมายถึง "กำลังดูแพ็กเกจ" แทนที่จะกรองตามหมวดสินค้าปกติ
+const BUNDLE_FILTER_KEY = "__bundles__";
 
 const GRADIENTS: [string, string][] = [
   ["#fce7f3", "#f9a8d4"], ["#dbeafe", "#93c5fd"], ["#d1fae5", "#6ee7b7"],
@@ -97,6 +138,7 @@ function emojiFor(category: string): string {
 interface RawApiProduct {
   _id: string; product_name_th: string; category_id: string;
   product_type: "ready" | "preorder"; product_price: number; product_stock_quantity: number | null;
+  product_img?: string[] | null;
 }
 function mapApiProduct(raw: RawApiProduct, catMap: Map<string, string>): CatalogProduct {
   const category = catMap.get(raw.category_id) ?? "อื่นๆ";
@@ -109,6 +151,7 @@ function mapApiProduct(raw: RawApiProduct, catMap: Map<string, string>): Catalog
     emoji: emojiFor(category),
     gradient: GRADIENTS[hashStr(raw._id) % GRADIENTS.length],
     stock: raw.product_stock_quantity ?? 0,
+    imageUrl: raw.product_img?.[0] ?? null,
   };
 }
 
@@ -153,22 +196,76 @@ function ProductPickerCard({ product, onAdd }: { product: CatalogProduct; onAdd:
         outOfStock ? "opacity-50 cursor-not-allowed" : "hover:shadow-md hover:border-slate-200 cursor-pointer"
       }`}
     >
-      <div className="relative h-20 overflow-hidden">
-        <div
-          className="w-full h-full flex items-center justify-center text-2xl"
-          style={{ background: `linear-gradient(135deg, ${product.gradient[0]}, ${product.gradient[1]})` }}
-          aria-hidden="true"
-        >
-          {product.emoji}
-        </div>
+      <div className="relative h-40 overflow-hidden">
+        {product.imageUrl ? (
+          <img
+            src={product.imageUrl}
+            alt={product.name}
+            className="w-full h-full object-cover"
+            loading="lazy"
+          />
+        ) : (
+          <div
+            className="w-full h-full flex items-center justify-center text-2xl"
+            style={{ background: `linear-gradient(135deg, ${product.gradient[0]}, ${product.gradient[1]})` }}
+            aria-hidden="true"
+          >
+            {product.emoji}
+          </div>
+        )}
         <span className="absolute top-1 right-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-white/85 text-slate-500">
           {outOfStock ? "หมดสต็อก" : `เหลือ ${product.stock}`}
         </span>
       </div>
       <div className="px-2.5 py-2">
-        <p className="text-xs font-medium text-slate-800 truncate">{product.name}</p>
+        <p className="text-xs font-medium text-brown-800 truncate">{product.name}</p>
         <p className="text-xs font-semibold text-slate-700 mt-0.5">
           {formatCurrency(product.price)} <span className="text-[10px] font-normal text-slate-400">/ {product.unit}</span>
+        </p>
+      </div>
+    </button>
+  );
+}
+
+function BundlePickerCard({ bundle, maxQty, onAdd }: { bundle: BundleOption; maxQty: number; onAdd: (b: BundleOption) => void }) {
+  const soldOut = maxQty <= 0;
+  const discountPct = bundle.originalPrice > 0
+    ? Math.round((1 - bundle.bundlePrice / bundle.originalPrice) * 100)
+    : 0;
+  return (
+    <button
+      type="button"
+      disabled={soldOut}
+      onClick={() => onAdd(bundle)}
+      className={`text-left bg-white border border-slate-100 rounded-xl overflow-hidden transition-all ${
+        soldOut ? "opacity-50 cursor-not-allowed" : "hover:shadow-md hover:border-slate-200 cursor-pointer"
+      }`}
+    >
+      <div className="relative h-40 overflow-hidden">
+        <div
+          className="w-full h-full flex items-center justify-center text-2xl"
+          style={{ background: `linear-gradient(135deg, ${bundle.gradientFrom}, ${bundle.gradientTo})` }}
+          aria-hidden="true"
+        >
+          🎁
+        </div>
+        {discountPct > 0 && (
+          <span className="absolute top-1 left-1 text-[10px] font-semibold px-1.5 py-0.5 rounded-full bg-rose-500 text-white">
+            ลด {discountPct}%
+          </span>
+        )}
+        <span className="absolute top-1 right-1 text-[10px] font-medium px-1.5 py-0.5 rounded-full bg-white/85 text-slate-500">
+          {soldOut ? "จัดให้ไม่ได้" : `จัดได้อีก ${maxQty}`}
+        </span>
+      </div>
+      <div className="px-2.5 py-2">
+        <p className="text-xs font-medium text-brown-800 truncate">{bundle.name}</p>
+        <p className="text-xs text-slate-400 truncate">{bundle.items.map((it) => `${it.name} x${it.qty}`).join(", ")}</p>
+        <p className="text-xs font-semibold text-slate-700 mt-0.5 flex items-center gap-1.5">
+          {formatCurrency(bundle.bundlePrice)}
+          {bundle.originalPrice > bundle.bundlePrice && (
+            <span className="text-[10px] font-normal text-slate-400 line-through">{formatCurrency(bundle.originalPrice)}</span>
+          )}
         </p>
       </div>
     </button>
@@ -179,7 +276,8 @@ function ProductPickerCard({ product, onAdd }: { product: CatalogProduct; onAdd:
 
 function CartPanel({
   cart, subtotal, discount, total, customerName, paymentMethod,
-  onChangeQty, onRemove, onClear, onChangeDiscount, onChangeCustomerName, onChangePaymentMethod, onConfirm,
+  promotions, selectedPromotion, promoDiscount,
+  onChangeQty, onRemove, onClear, onChangeDiscount, onChangeCustomerName, onChangePaymentMethod, onChangePromotion, onConfirm,
 }: {
   cart: CartLine[];
   subtotal: number;
@@ -187,20 +285,25 @@ function CartPanel({
   total: number;
   customerName: string;
   paymentMethod: PaymentMethod;
+  promotions: PromotionOption[];
+  selectedPromotion: PromotionOption | null;
+  promoDiscount: number;
   onChangeQty: (productId: string, qty: number) => void;
   onRemove: (productId: string) => void;
   onClear: () => void;
   onChangeDiscount: (v: number) => void;
   onChangeCustomerName: (v: string) => void;
   onChangePaymentMethod: (v: PaymentMethod) => void;
+  onChangePromotion: (id: string | null) => void;
   onConfirm: () => void;
 }) {
+  const belowMinOrder = !!selectedPromotion?.min_order_amount && subtotal < selectedPromotion.min_order_amount;
   return (
     <div className="bg-white border border-slate-100 rounded-xl flex flex-col h-fit sticky top-4">
       <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
         <div className="flex items-center gap-1.5">
           <ShoppingCartOutlined className="text-slate-400" />
-          <p className="text-sm font-semibold text-slate-800">ตะกร้าสินค้า</p>
+          <p className="text-sm font-semibold text-brown-800">ตะกร้าสินค้า</p>
           {cart.length > 0 && <Tag className="!m-0 !text-xs">{cart.reduce((s, c) => s + c.qty, 0)} รายการ</Tag>}
         </div>
         {cart.length > 0 && (
@@ -218,7 +321,10 @@ function CartPanel({
           {cart.map((c) => (
             <div key={c.productId} className="flex items-center gap-2">
               <div className="flex-1 min-w-0">
-                <p className="text-xs font-medium text-slate-800 truncate">{c.name}</p>
+                <p className="text-xs font-medium text-brown-800 truncate flex items-center gap-1">
+                  {c.kind === "bundle" && <Tag color="magenta" className="!m-0 !text-[10px] !leading-4 !py-0">🎁 แพ็กเกจ</Tag>}
+                  <span className="truncate">{c.name}</span>
+                </p>
                 <p className="text-xs text-slate-400">{formatCurrency(c.price)} / {c.unit}</p>
               </div>
               <InputNumber
@@ -242,12 +348,39 @@ function CartPanel({
       <Divider className="!my-0" />
 
       <div className="flex flex-col gap-2 px-4 py-3">
+        <div className="flex flex-col gap-1">
+          <span className="text-xs text-slate-400 flex items-center gap-1"><TagOutlined />โปรโมชัน</span>
+          <Select
+            size="small"
+            allowClear
+            placeholder="ไม่ใช้โปรโมชัน"
+            value={selectedPromotion?.id}
+            onChange={(v) => onChangePromotion(v ?? null)}
+            options={promotions.map((p) => ({
+              value: p.id,
+              label: `${p.code}${p.name ? ` — ${p.name}` : ""}`,
+            }))}
+            notFoundContent={<span className="text-xs text-slate-400">ไม่มีโปรโมชันที่ใช้กับหน้าร้านได้ตอนนี้</span>}
+          />
+          {selectedPromotion && belowMinOrder && (
+            <span className="text-xs text-amber-600">
+              ยอดยังไม่ถึงขั้นต่ำ ฿{selectedPromotion.min_order_amount?.toLocaleString()} — ยังไม่ได้รับส่วนลด
+            </span>
+          )}
+        </div>
+
         <div className="flex items-center justify-between">
           <span className="text-xs text-slate-400">ยอดรวมสินค้า</span>
           <span className="text-xs font-medium text-slate-700">{formatCurrency(subtotal)}</span>
         </div>
+        {promoDiscount > 0 && (
+          <div className="flex items-center justify-between">
+            <span className="text-xs text-slate-400">ส่วนลดโปรโมชัน</span>
+            <span className="text-xs font-medium text-green-600">-{formatCurrency(promoDiscount)}</span>
+          </div>
+        )}
         <div className="flex items-center justify-between">
-          <span className="text-xs text-slate-400">ส่วนลด</span>
+          <span className="text-xs text-slate-400">ส่วนลดเพิ่มเติม</span>
           <InputNumber
             size="small"
             min={0}
@@ -260,7 +393,7 @@ function CartPanel({
         </div>
         <div className="flex items-center justify-between">
           <span className="text-sm font-medium text-slate-700">ยอดชำระ</span>
-          <span className="text-lg font-bold text-slate-800">{formatCurrency(total)}</span>
+          <span className="text-lg font-bold text-brown-800">{formatCurrency(total)}</span>
         </div>
       </div>
 
@@ -285,7 +418,7 @@ function CartPanel({
         <Button
           type="primary"
           disabled={cart.length === 0}
-          className="!h-9 !bg-slate-800 !border-slate-800 hover:!bg-slate-900 disabled:!bg-slate-200"
+          className="!h-9 !bg-brown-800 !border-brown-800 hover:!bg-brown-900 disabled:!bg-slate-200"
           onClick={onConfirm}
         >
           ยืนยันคำสั่งซื้อ · {formatCurrency(total)}
@@ -306,7 +439,7 @@ function OrderDetailDrawer({ order, open, onClose, onCancel }: {
       <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between">
           <div>
-            <p className="text-sm font-semibold text-slate-800">{order.customerName}</p>
+            <p className="text-sm font-semibold text-brown-800">{order.customerName}</p>
             <p className="text-xs text-slate-400">{dayjs(order.createdAt).format("D MMM YYYY HH:mm")}</p>
           </div>
           <Tag color={STATUS_CONFIG[order.status].antColor} className="!m-0">{STATUS_CONFIG[order.status].label}</Tag>
@@ -353,7 +486,7 @@ function OrderDetailDrawer({ order, open, onClose, onCancel }: {
 
         <div className="flex items-center justify-between">
           <span className="text-sm font-medium text-slate-700">ยอดชำระ</span>
-          <span className="text-lg font-bold text-slate-800">{formatCurrency(order.totalAmount)}</span>
+          <span className="text-lg font-bold text-brown-800">{formatCurrency(order.totalAmount)}</span>
         </div>
 
         {order.status !== "cancelled" && (
@@ -385,6 +518,9 @@ export default function OrderInStorePage() {
   const [paymentMethod, setPaymentMethod] = useState<PaymentMethod>("cash");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [productSearch, setProductSearch] = useState("");
+  const [promotions, setPromotions] = useState<PromotionOption[]>([]);
+  const [selectedPromotionId, setSelectedPromotionId] = useState<string | null>(null);
+  const [bundles, setBundles] = useState<BundleOption[]>([]);
 
   // ประวัติคำสั่งซื้อ
   const [orders, setOrders] = useState<InStoreOrder[]>([]);
@@ -402,7 +538,7 @@ export default function OrderInStorePage() {
     (async () => {
     setLoading(true);
     try {
-      const [prodRes, catRes, orderRes, itemRes, paymentRes, userRes, roleRes] = await Promise.all([
+      const [prodRes, catRes, orderRes, itemRes, paymentRes, userRes, roleRes, promoRes, bundleRes] = await Promise.all([
         fetch("/api/products?limit=200"),
         fetch("/api/product-categories?limit=100"),
         fetch("/api/orders?limit=200"),
@@ -410,10 +546,12 @@ export default function OrderInStorePage() {
         fetch("/api/payments?limit=200"),
         fetch("/api/users?limit=200"),
         fetch("/api/roles?limit=50"),
+        fetch("/api/promotions?limit=200"),
+        fetch("/api/bundles?limit=100"),
       ]);
-      if (![prodRes, catRes, orderRes, itemRes, paymentRes, userRes, roleRes].every((r) => r.ok)) throw new Error();
-      const [prodJson, catJson, orderJson, itemJson, paymentJson, userJson, roleJson] = await Promise.all([
-        prodRes.json(), catRes.json(), orderRes.json(), itemRes.json(), paymentRes.json(), userRes.json(), roleRes.json(),
+      if (![prodRes, catRes, orderRes, itemRes, paymentRes, userRes, roleRes, promoRes, bundleRes].every((r) => r.ok)) throw new Error();
+      const [prodJson, catJson, orderJson, itemJson, paymentJson, userJson, roleJson, promoJson, bundleJson] = await Promise.all([
+        prodRes.json(), catRes.json(), orderRes.json(), itemRes.json(), paymentRes.json(), userRes.json(), roleRes.json(), promoRes.json(), bundleRes.json(),
       ]);
 
       const catMap = new Map<string, string>(catJson.data.map((c: { _id: string; product_category_name: string }) => [c._id, c.product_category_name]));
@@ -447,6 +585,45 @@ export default function OrderInStorePage() {
         roleJson.data.find((r: { _id: string; role_type: string }) => r._id === u.role_id && r.role_type === "customer")
       );
       setWalkInUserId(customerUser?._id ?? userJson.data[0]?._id ?? null);
+
+      // เฉพาะโปรโมชันที่เปิดใช้กับ "หน้าร้าน" และยังใช้ได้จริงตอนนี้ (อยู่ในช่วงวันที่ + ยังไม่เต็มโควตา)
+      interface RawApiPromotion {
+        _id: string; promotion_code: string; promotion_name: string;
+        discount_type: "Percentage" | "Amount" | "FreeShipping"; discount_value: number;
+        min_order_amount?: number | null; max_discount_amount?: number | null;
+        applicable_channels?: string[]; is_active?: boolean;
+        start_date?: string | null; end_date?: string | null;
+        usage_limit?: number | null; used_count?: number;
+      }
+      setPromotions(
+        (promoJson.data as RawApiPromotion[])
+          .filter((p) => isInstoreChannel(p.applicable_channels) && p.discount_type !== "FreeShipping" && isPromotionCurrentlyValid(p))
+          .map((p) => ({
+            id: p._id, code: p.promotion_code, name: p.promotion_name,
+            discount_type: p.discount_type, discount_value: p.discount_value,
+            min_order_amount: p.min_order_amount ?? null, max_discount_amount: p.max_discount_amount ?? null,
+            used_count: p.used_count ?? 0,
+          }))
+      );
+
+      // เฉพาะแพ็กเกจที่เปิดใช้งานและยังไม่หมดเขต
+      interface RawApiBundleItem { product_id: string; name: string; unit_price: number; qty: number }
+      interface RawApiBundle {
+        _id: string; name: string; tagline?: string; items: RawApiBundleItem[];
+        original_price: number; bundle_price: number; end_date?: string | null;
+        is_active?: boolean; gradient_from?: string; gradient_to?: string; sold_count?: number;
+      }
+      setBundles(
+        (bundleJson.data as RawApiBundle[])
+          .filter((b) => b.is_active !== false && (!b.end_date || dayjs(b.end_date).isAfter(dayjs())) && b.items.length > 0)
+          .map((b) => ({
+            id: b._id, name: b.name, tagline: b.tagline ?? "",
+            items: b.items.map((it) => ({ productId: it.product_id, name: it.name, unitPrice: it.unit_price, qty: it.qty })),
+            originalPrice: b.original_price, bundlePrice: b.bundle_price,
+            gradientFrom: b.gradient_from ?? "#f9a8d4", gradientTo: b.gradient_to ?? "#c084fc",
+            soldCount: b.sold_count ?? 0,
+          }))
+      );
     } catch {
       if (!cancelled) messageApi.error("โหลดข้อมูลไม่สำเร็จ");
     } finally {
@@ -468,7 +645,9 @@ export default function OrderInStorePage() {
   );
 
   const subtotal = cart.reduce((s, c) => s + c.price * c.qty, 0);
-  const total = Math.max(subtotal - discount, 0);
+  const selectedPromotion = promotions.find((p) => p.id === selectedPromotionId) ?? null;
+  const promoDiscount = selectedPromotion ? calcPromotionDiscount(selectedPromotion, subtotal) : 0;
+  const total = Math.max(subtotal - promoDiscount - discount, 0);
 
   const activeOrders = orders.filter((o) => o.status !== "cancelled");
   const todaySales = activeOrders.reduce((s, o) => s + o.totalAmount, 0);
@@ -476,24 +655,59 @@ export default function OrderInStorePage() {
 
   // --- Cart actions ---
 
+  // จำนวนแพ็กเกจสูงสุดที่ยังจัดได้จริง — จำกัดด้วยสินค้าใต้แพ็กเกจที่มีสต็อกน้อยที่สุด
+  const maxBundleQty = (bundle: BundleOption): number => {
+    if (bundle.items.length === 0) return 0;
+    return Math.min(...bundle.items.map((it) => {
+      const stock = catalog.find((p) => p.id === it.productId)?.stock ?? 0;
+      return Math.floor(stock / it.qty);
+    }));
+  };
+
   const addToCart = (product: CatalogProduct) => {
-    const inCart = cart.find((c) => c.productId === product.id)?.qty ?? 0;
+    const inCart = cart.find((c) => c.productId === product.id && c.kind === "product")?.qty ?? 0;
     if (inCart >= product.stock) {
       messageApi.warning(`สินค้า "${product.name}" มีไม่พอ (เหลือ ${product.stock} ${product.unit})`);
       return;
     }
     setCart((prev) => {
-      const existing = prev.find((c) => c.productId === product.id);
+      const existing = prev.find((c) => c.productId === product.id && c.kind === "product");
       if (existing) {
-        return prev.map((c) => c.productId === product.id ? { ...c, qty: c.qty + 1 } : c);
+        return prev.map((c) => c === existing ? { ...c, qty: c.qty + 1 } : c);
       }
-      return [...prev, { productId: product.id, name: product.name, price: product.price, unit: product.unit, qty: 1 }];
+      return [...prev, { productId: product.id, name: product.name, price: product.price, unit: product.unit, qty: 1, kind: "product" }];
+    });
+  };
+
+  const addBundleToCart = (bundle: BundleOption) => {
+    const key = `bundle:${bundle.id}`;
+    const inCart = cart.find((c) => c.productId === key)?.qty ?? 0;
+    const max = maxBundleQty(bundle);
+    if (inCart >= max) {
+      messageApi.warning(`แพ็กเกจ "${bundle.name}" จัดให้ไม่ได้อีก (สินค้าบางรายการในแพ็กเกจเหลือไม่พอ)`);
+      return;
+    }
+    setCart((prev) => {
+      const existing = prev.find((c) => c.productId === key);
+      if (existing) {
+        return prev.map((c) => c === existing ? { ...c, qty: c.qty + 1 } : c);
+      }
+      return [...prev, {
+        productId: key, name: bundle.name, price: bundle.bundlePrice, unit: "แพ็กเกจ", qty: 1,
+        kind: "bundle", bundleId: bundle.id, bundleItems: bundle.items, bundleOriginalPrice: bundle.originalPrice,
+      }];
     });
   };
 
   const changeQty = (productId: string, qty: number) => {
-    const product = catalog.find((p) => p.id === productId);
-    const max = product?.stock ?? qty;
+    const line = cart.find((c) => c.productId === productId);
+    let max = qty;
+    if (line?.kind === "bundle") {
+      const bundle = bundles.find((b) => b.id === line.bundleId);
+      if (bundle) max = maxBundleQty(bundle);
+    } else {
+      max = catalog.find((p) => p.id === productId)?.stock ?? qty;
+    }
     const clamped = Math.min(Math.max(qty, 1), max);
     setCart((prev) => prev.map((c) => c.productId === productId ? { ...c, qty: clamped } : c));
   };
@@ -507,6 +721,7 @@ export default function OrderInStorePage() {
     setDiscount(0);
     setCustomerName("");
     setPaymentMethod("cash");
+    setSelectedPromotionId(null);
   };
 
   const confirmOrder = async () => {
@@ -516,34 +731,91 @@ export default function OrderInStorePage() {
       return;
     }
 
-    const nextSeq = orders.length + 1;
-    const orderNo = `POS-${String(nextSeq).padStart(4, "0")}`;
     const name = customerName.trim() || "ลูกค้าหน้าร้าน";
 
-    try {
-      const orderRes = await fetch("/api/orders", {
-        method: "POST", headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({
-          order_no: orderNo, user_id: walkInUserId, order_type: "takeaway",
-          order_status: "completed", payment_status: "paid",
-          delivery_address: { recipient_name: name, recipient_phone: "-", house_no: "-", sub_district: "-", district: "-", province: "-", zip_code: "-" },
-          subtotal, discount_amount: discount, delivery_fee: 0, total_amount: total,
-        }),
-      });
-      if (!orderRes.ok) throw new Error();
-      const orderJson = await orderRes.json();
-      const orderId = orderJson.data._id;
+    // กระจายรายการ "แพ็กเกจ" ในตะกร้าให้เป็นรายการสินค้าจริงแต่ละชิ้น เพื่อให้การตัดสต็อก/
+    // รายงานยอดขายอ้างอิงกับสินค้าจริงเสมอ — ราคาต่อชิ้นจะลดตามสัดส่วนราคาแพ็กเกจ (ratio)
+    // เทียบกับราคารวมปกติของแพ็กเกจ เพื่อให้ผลรวมราคาที่บันทึกเท่ากับยอดที่ลูกค้าจ่ายจริงเป๊ะๆ
+    const expandedItems: { productId: string; name: string; qty: number; unit: string; unitPrice: number }[] = [];
+    for (const c of cart) {
+      if (c.kind === "bundle" && c.bundleItems) {
+        const ratio = c.bundleOriginalPrice ? c.price / c.bundleOriginalPrice : 1;
+        for (const it of c.bundleItems) {
+          expandedItems.push({
+            productId: it.productId, name: it.name, unit: "ชิ้น",
+            qty: it.qty * c.qty,
+            unitPrice: Math.round(it.unitPrice * ratio * 100) / 100,
+          });
+        }
+      } else {
+        expandedItems.push({ productId: c.productId, name: c.name, qty: c.qty, unit: c.unit, unitPrice: c.price });
+      }
+    }
+    // รวมจำนวนที่ต้องตัดสต็อกต่อสินค้าจริง 1 ครั้ง (สินค้าตัวเดียวกันอาจโผล่ได้หลายรายการ
+    // ถ้าถูกหยิบตรงๆ พร้อมกับอยู่ในแพ็กเกจด้วย หรืออยู่ในหลายแพ็กเกจ)
+    const stockDeductions = new Map<string, number>();
+    for (const it of expandedItems) {
+      stockDeductions.set(it.productId, (stockDeductions.get(it.productId) ?? 0) + it.qty);
+    }
+    const bundleLines = cart.filter((c) => c.kind === "bundle" && c.bundleId);
 
-      await Promise.all(cart.map((c) =>
+    try {
+      // เลขออเดอร์อาจชนกับออเดอร์เก่าที่ถูกลบไปแล้ว (deleted_at) แต่ยังจองเลขไว้ใน DB อยู่
+      // (unique index ไม่ได้มองข้าม soft-delete) — ถ้าเจอเลขซ้ำให้ขยับเลขแล้วลองใหม่ไม่กี่ครั้ง
+      let orderId = "";
+      let orderNo = "";
+      let lastErrText = "";
+      for (let attempt = 0; attempt < 5; attempt++) {
+        const nextSeq = orders.length + 1 + attempt;
+        orderNo = `POS-${String(nextSeq).padStart(4, "0")}`;
+        const orderRes = await fetch("/api/orders", {
+          method: "POST", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({
+            order_no: orderNo, user_id: walkInUserId, order_type: "takeaway",
+            order_status: "completed", payment_status: "paid",
+            delivery_address: { recipient_name: name, recipient_phone: "-", house_no: "-", sub_district: "-", district: "-", province: "-", zip_code: "-" },
+            subtotal, discount_amount: promoDiscount + discount, delivery_fee: 0, total_amount: total,
+            promotion_id: selectedPromotionId,
+          }),
+        });
+        if (orderRes.ok) {
+          const orderJson = await orderRes.json();
+          orderId = orderJson.data._id;
+          break;
+        }
+        lastErrText = await orderRes.text().catch(() => "");
+        if (!lastErrText.includes("duplicate key") || !lastErrText.includes("order_no")) throw new Error();
+      }
+      if (!orderId) throw new Error();
+
+      // นับจำนวนครั้งที่ใช้โปรโมชันนี้เพิ่มขึ้น 1
+      if (selectedPromotion) {
+        await fetch(`/api/promotions/${selectedPromotion.id}`, {
+          method: "PATCH", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ used_count: selectedPromotion.used_count + 1 }),
+        }).catch(() => {});
+      }
+
+      await Promise.all(expandedItems.map((it) =>
         fetch("/api/order-items", {
           method: "POST", headers: { "Content-Type": "application/json" },
           body: JSON.stringify({
-            order_id: orderId, product_id: c.productId,
-            product_snapshot: { product_name_th: c.name, product_name_eng: c.name },
-            quantity: c.qty, unit_price: c.price, total_price: c.price * c.qty,
+            order_id: orderId, product_id: it.productId,
+            product_snapshot: { product_name_th: it.name, product_name_eng: it.name },
+            quantity: it.qty, unit_price: it.unitPrice, total_price: it.unitPrice * it.qty,
           }),
         })
       ));
+
+      // นับจำนวนแพ็กเกจที่ขายไปเพิ่มในแต่ละแพ็กเกจที่ถูกใช้
+      await Promise.all(bundleLines.map((c) => {
+        const bundle = bundles.find((b) => b.id === c.bundleId);
+        if (!bundle) return Promise.resolve();
+        return fetch(`/api/bundles/${bundle.id}`, {
+          method: "PATCH", headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ sold_count: bundle.soldCount + c.qty }),
+        }).catch(() => {});
+      }));
 
       await fetch("/api/payments", {
         method: "POST", headers: { "Content-Type": "application/json" },
@@ -554,24 +826,28 @@ export default function OrderInStorePage() {
         }),
       });
 
-      // ตัดสต็อกสินค้าตามจำนวนที่ขายไปจริงในฐานข้อมูล
-      await Promise.all(cart.map((c) => {
-        const product = catalog.find((p) => p.id === c.productId);
+      // ตัดสต็อกสินค้าจริงตามจำนวนที่ขายไปจริงในฐานข้อมูล (รวมสินค้าที่อยู่ในแพ็กเกจด้วยแล้ว)
+      await Promise.all(Array.from(stockDeductions.entries()).map(([productId, qty]) => {
+        const product = catalog.find((p) => p.id === productId);
         if (!product) return Promise.resolve();
-        return fetch(`/api/products/${c.productId}`, {
+        return fetch(`/api/products/${productId}`, {
           method: "PATCH", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ product_stock_quantity: Math.max(product.stock - c.qty, 0) }),
+          body: JSON.stringify({ product_stock_quantity: Math.max(product.stock - qty, 0) }),
         });
       }));
 
       setOrders((prev) => [{
         id: orderId, orderNo, createdAt: dayjs().format(), customerName: name,
-        items: cart.map((c) => ({ name: c.name, qty: c.qty, unit: c.unit, price: c.price })),
+        items: expandedItems.map((it) => ({ name: it.name, qty: it.qty, unit: it.unit, price: it.unitPrice })),
         subtotal, discount, totalAmount: total, paymentMethod, status: "completed", cashier: "พนักงานขาย",
       }, ...prev]);
       setCatalog((prev) => prev.map((p) => {
-        const line = cart.find((c) => c.productId === p.id);
-        return line ? { ...p, stock: Math.max(p.stock - line.qty, 0) } : p;
+        const qty = stockDeductions.get(p.id) ?? 0;
+        return qty > 0 ? { ...p, stock: Math.max(p.stock - qty, 0) } : p;
+      }));
+      setBundles((prev) => prev.map((b) => {
+        const line = bundleLines.find((c) => c.bundleId === b.id);
+        return line ? { ...b, soldCount: b.soldCount + line.qty } : b;
       }));
       clearCart();
       messageApi.success(`บันทึกคำสั่งซื้อ ${orderNo} แล้ว ยอดชำระ ${formatCurrency(total)}`);
@@ -585,10 +861,16 @@ export default function OrderInStorePage() {
   const cancelOrder = async (order: InStoreOrder) => {
     const prevOrders = orders;
     const prevCatalog = catalog;
+    // รวมจำนวนต่อชื่อสินค้าก่อนคืนสต็อก — ออเดอร์จากแพ็กเกจอาจมีสินค้าชื่อเดียวกันซ้ำหลายรายการ
+    // (เช่น หยิบตรงๆ พร้อมกับอยู่ในแพ็กเกจ หรืออยู่ในหลายแพ็กเกจพร้อมกัน)
+    const restoreByName = new Map<string, number>();
+    for (const it of order.items) {
+      restoreByName.set(it.name, (restoreByName.get(it.name) ?? 0) + it.qty);
+    }
     setOrders((prev) => prev.map((o) => o.id === order.id ? { ...o, status: "cancelled" } : o));
     setCatalog((prev) => prev.map((p) => {
-      const line = order.items.find((it) => it.name === p.name);
-      return line ? { ...p, stock: p.stock + line.qty } : p;
+      const qty = restoreByName.get(p.name) ?? 0;
+      return qty > 0 ? { ...p, stock: p.stock + qty } : p;
     }));
     setDrawerOpen(false);
     try {
@@ -598,12 +880,12 @@ export default function OrderInStorePage() {
       });
       if (!res.ok) throw new Error();
       // คืนสต็อกสินค้าที่เคยตัดไปตอนขายกลับเข้าฐานข้อมูลจริง
-      await Promise.all(order.items.map((it) => {
-        const product = catalog.find((p) => p.name === it.name);
+      await Promise.all(Array.from(restoreByName.entries()).map(([name, qty]) => {
+        const product = catalog.find((p) => p.name === name);
         if (!product) return Promise.resolve();
         return fetch(`/api/products/${product.id}`, {
           method: "PATCH", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ product_stock_quantity: product.stock + it.qty }),
+          body: JSON.stringify({ product_stock_quantity: product.stock + qty }),
         });
       }));
       messageApi.success(`ยกเลิกออเดอร์ ${order.orderNo} แล้ว`);
@@ -621,7 +903,7 @@ export default function OrderInStorePage() {
       width: 130,
       render: (_: unknown, r: InStoreOrder) => (
         <div>
-          <p className="text-xs font-semibold text-slate-800">{r.orderNo}</p>
+          <p className="text-xs font-semibold text-brown-800">{r.orderNo}</p>
           <p className="text-xs text-slate-400">{dayjs(r.createdAt).format("D MMM HH:mm")}</p>
         </div>
       ),
@@ -637,7 +919,7 @@ export default function OrderInStorePage() {
     },
     {
       title: "ยอดชำระ", dataIndex: "totalAmount", key: "totalAmount", align: "right" as const, width: 90,
-      render: (v: number) => <span className="text-xs font-semibold text-slate-800">{formatCurrency(v)}</span>,
+      render: (v: number) => <span className="text-xs font-semibold text-brown-800">{formatCurrency(v)}</span>,
     },
     {
       title: "การชำระเงิน", key: "paymentMethod", width: 130,
@@ -672,7 +954,7 @@ export default function OrderInStorePage() {
 
       <div className="flex items-start justify-between mb-5">
         <div>
-          <h1 className="text-base font-semibold text-slate-800">คำสั่งซื้อหน้าร้าน</h1>
+          <h1 className="text-base font-semibold text-brown-800">คำสั่งซื้อหน้าร้าน</h1>
           <p className="text-xs text-slate-400 mt-0.5">
             ขายหน้าร้านแบบรวดเร็ว ลูกค้าชำระเงินและรับสินค้าได้ทันที
           </p>
@@ -705,6 +987,19 @@ export default function OrderInStorePage() {
                 allowClear
               />
               <div className="flex items-center gap-1.5 flex-wrap">
+                {bundles.length > 0 && (
+                  <button
+                    type="button"
+                    onClick={() => setCategoryFilter(BUNDLE_FILTER_KEY)}
+                    className={`text-xs px-3 py-1.5 rounded-full border transition-colors flex items-center gap-1 ${
+                      categoryFilter === BUNDLE_FILTER_KEY
+                        ? "bg-rose-500 border-rose-500 text-white"
+                        : "bg-white border-rose-200 text-rose-500 hover:border-rose-300"
+                    }`}
+                  >
+                    🎁 แพ็กเกจ
+                  </button>
+                )}
                 {categories.map((c) => (
                   <button
                     key={c}
@@ -712,7 +1007,7 @@ export default function OrderInStorePage() {
                     onClick={() => setCategoryFilter(c)}
                     className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${
                       categoryFilter === c
-                        ? "bg-slate-800 border-slate-800 text-white"
+                        ? "bg-brown-800 border-brown-800 text-white"
                         : "bg-white border-slate-200 text-slate-500 hover:border-slate-300"
                     }`}
                   >
@@ -722,7 +1017,19 @@ export default function OrderInStorePage() {
               </div>
             </div>
 
-            {filteredCatalog.length === 0 ? (
+            {categoryFilter === BUNDLE_FILTER_KEY ? (
+              bundles.length === 0 ? (
+                <div className="bg-white border border-slate-100 rounded-xl">
+                  <Empty description="ยังไม่มีแพ็กเกจที่เปิดขาย" className="py-12" />
+                </div>
+              ) : (
+                <div className="grid grid-cols-2 sm:grid-cols-3 xl:grid-cols-3 gap-3">
+                  {bundles.map((b) => (
+                    <BundlePickerCard key={b.id} bundle={b} maxQty={maxBundleQty(b)} onAdd={addBundleToCart} />
+                  ))}
+                </div>
+              )
+            ) : filteredCatalog.length === 0 ? (
               <div className="bg-white border border-slate-100 rounded-xl">
                 <Empty description="ไม่พบสินค้าที่ตรงกับเงื่อนไข" className="py-12" />
               </div>
@@ -743,29 +1050,33 @@ export default function OrderInStorePage() {
             total={total}
             customerName={customerName}
             paymentMethod={paymentMethod}
+            promotions={promotions}
+            selectedPromotion={selectedPromotion}
+            promoDiscount={promoDiscount}
             onChangeQty={changeQty}
             onRemove={removeFromCart}
             onClear={clearCart}
             onChangeDiscount={setDiscount}
             onChangeCustomerName={setCustomerName}
             onChangePaymentMethod={setPaymentMethod}
+            onChangePromotion={setSelectedPromotionId}
             onConfirm={confirmOrder}
           />
         </div>
       ) : (
         <div>
-          <div className="grid grid-cols-1 sm:grid-cols-3 gap-4 mb-4">
-            <div className="rounded-xl bg-white border border-slate-100 p-4">
-              <p className="text-xs text-slate-400">ยอดขายวันนี้</p>
-              <p className="mt-1 text-xl font-bold text-slate-800">{formatCurrency(todaySales)}</p>
+          <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 mb-5">
+            <div className="bg-white border border-slate-100 rounded-xl px-4 py-3">
+              <p className="text-xs text-slate-400 mb-1">ยอดขายวันนี้</p>
+              <p className="text-xl font-semibold text-brown-800">{formatCurrency(todaySales)}</p>
             </div>
-            <div className="rounded-xl bg-white border border-slate-100 p-4">
-              <p className="text-xs text-slate-400">จำนวนออเดอร์ (สำเร็จ)</p>
-              <p className="mt-1 text-xl font-bold text-slate-800">{activeOrders.length}</p>
+            <div className="bg-white border border-slate-100 rounded-xl px-4 py-3">
+              <p className="text-xs text-slate-400 mb-1">จำนวนออเดอร์ (สำเร็จ)</p>
+              <p className="text-xl font-semibold text-brown-800">{activeOrders.length}</p>
             </div>
-            <div className="rounded-xl bg-white border border-slate-100 p-4">
-              <p className="text-xs text-slate-400">ออเดอร์ที่ยกเลิก</p>
-              <p className="mt-1 text-xl font-bold text-slate-800">{cancelledCount}</p>
+            <div className="bg-white border border-slate-100 rounded-xl px-4 py-3">
+              <p className="text-xs text-slate-400 mb-1">ออเดอร์ที่ยกเลิก</p>
+              <p className="text-xl font-semibold text-brown-800">{cancelledCount}</p>
             </div>
           </div>
 

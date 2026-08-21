@@ -291,12 +291,12 @@ export default function ProfitLossPage() {
       title: "สินค้า", key: "product", render: (_: unknown, r) => (
         <div className="flex items-center gap-2">
           <span className="text-lg" aria-hidden="true">{r.emoji}</span>
-          <div><p className="text-xs font-medium text-slate-800">{r.name}</p><p className="text-xs text-slate-400">{r.category}</p></div>
+          <div><p className="text-xs font-medium text-brown-800">{r.name}</p><p className="text-xs text-slate-400">{r.category}</p></div>
         </div>
       ),
     },
     { title: "ประเภท", dataIndex: "source", key: "source", render: (v: string) => <Tag color={v === "preorder" ? "blue" : "green"} className="!text-xs !py-0 !leading-5">{v === "preorder" ? "พรีออเดอร์" : "พร้อมขาย"}</Tag> },
-    { title: "รายได้", dataIndex: "revenue", key: "revenue", align: "right" as const, render: (v: number) => <span className="text-xs font-semibold text-slate-800">{fmt(v)}</span> },
+    { title: "รายได้", dataIndex: "revenue", key: "revenue", align: "right" as const, render: (v: number) => <span className="text-xs font-semibold text-brown-800">{fmt(v)}</span> },
     { title: "จำนวน", dataIndex: "qty", key: "qty", align: "right" as const, render: (v: number) => <span className="text-xs text-slate-500">{v} ชิ้น</span> },
   ];
 
@@ -307,9 +307,9 @@ export default function ProfitLossPage() {
   return (
     <>
       {/* Header */}
-      <div className="mb-6 flex items-center justify-between rounded-xl border border-gray-100 bg-white p-6 shadow-sm">
+      <div className="flex items-start justify-between mb-5">
         <div>
-          <h1 className="text-base font-semibold text-slate-800">สรุปกำไร-ขาดทุน (P&L)</h1>
+          <h1 className="text-base font-semibold text-brown-800">สรุปกำไร-ขาดทุน (P&L)</h1>
           <p className="text-xs text-slate-400 mt-0.5">คำนวณจากออเดอร์และค่าใช้จ่ายจริงในฐานข้อมูล</p>
         </div>
       </div>
@@ -320,7 +320,7 @@ export default function ProfitLossPage() {
           {PERIOD_OPTIONS.map((opt) => (
             <button
               key={opt.value} type="button" onClick={() => setPeriod(opt.value)}
-              className={`px-3 py-1.5 text-xs rounded-md font-medium transition-all ${period === opt.value ? "bg-white text-slate-800 shadow-sm" : "text-slate-400 hover:text-slate-600"}`}
+              className={`px-3 py-1.5 text-xs rounded-md font-medium transition-all ${period === opt.value ? "bg-white text-brown-800 shadow-sm" : "text-slate-400 hover:text-slate-600"}`}
             >
               {opt.label}
             </button>
@@ -350,7 +350,7 @@ export default function ProfitLossPage() {
       <div className="grid gap-4 mb-4" style={{ gridTemplateColumns: "minmax(0,1fr) 320px" }}>
         <div className="bg-white border border-slate-100 rounded-xl overflow-hidden">
           <div className="px-4 py-3 border-b border-slate-100">
-            <p className="text-sm font-semibold text-slate-800">แนวโน้มรายรับ-รายจ่าย</p>
+            <p className="text-sm font-semibold text-brown-800">แนวโน้มรายรับ-รายจ่าย</p>
             <p className="text-xs text-slate-400">6 เดือนล่าสุด</p>
           </div>
           <div className="p-4">
@@ -371,7 +371,7 @@ export default function ProfitLossPage() {
 
         <div className="bg-white border border-slate-100 rounded-xl overflow-hidden">
           <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
-            <p className="text-sm font-semibold text-slate-800">งบกำไร-ขาดทุน</p>
+            <p className="text-sm font-semibold text-brown-800">งบกำไร-ขาดทุน</p>
             <span className="text-xs text-slate-400">{selectedLabel}</span>
           </div>
           <Table
@@ -390,7 +390,7 @@ export default function ProfitLossPage() {
         <div className="flex flex-col gap-4">
           <div className="bg-white border border-slate-100 rounded-xl overflow-hidden">
             <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
-              <p className="text-sm font-semibold text-slate-800">เปรียบเทียบรายเดือน</p>
+              <p className="text-sm font-semibold text-brown-800">เปรียบเทียบรายเดือน</p>
             </div>
             <div className="p-4">
               <ResponsiveContainer width="100%" height={180}>
@@ -410,7 +410,7 @@ export default function ProfitLossPage() {
 
           <div className="bg-white border border-slate-100 rounded-xl overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-100">
-              <p className="text-sm font-semibold text-slate-800">สินค้าที่ทำรายได้สูงสุด</p>
+              <p className="text-sm font-semibold text-brown-800">สินค้าที่ทำรายได้สูงสุด</p>
               <p className="text-xs text-slate-400 mt-0.5">{selectedLabel}</p>
             </div>
             {topProducts.length === 0 ? (
@@ -424,7 +424,7 @@ export default function ProfitLossPage() {
         <div className="flex flex-col gap-4">
           <div className="bg-white border border-slate-100 rounded-xl overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-100">
-              <p className="text-sm font-semibold text-slate-800">สัดส่วนค่าใช้จ่ายที่บันทึกไว้</p>
+              <p className="text-sm font-semibold text-brown-800">สัดส่วนค่าใช้จ่ายที่บันทึกไว้</p>
             </div>
             <div className="px-4 pt-3 pb-1">
               {expenseBreakdown.length === 0 ? (
@@ -448,7 +448,7 @@ export default function ProfitLossPage() {
 
           <div className="bg-white border border-slate-100 rounded-xl overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-100">
-              <p className="text-sm font-semibold text-slate-800">ตัวชี้วัดสำคัญ (KPI)</p>
+              <p className="text-sm font-semibold text-brown-800">ตัวชี้วัดสำคัญ (KPI)</p>
             </div>
             <div className="px-4 py-3 flex flex-col gap-3">
               {kpis.map((kpi, i) => (
@@ -456,7 +456,7 @@ export default function ProfitLossPage() {
                   {i === 2 && <Divider className="!my-1" />}
                   <div className="flex items-center justify-between">
                     <span className="text-xs text-slate-500">{kpi.label}</span>
-                    <Statistic value={kpi.value} valueStyle={{ fontSize: 16, fontWeight: 700, color: kpi.color, lineHeight: 1.2 }} className="!leading-none" />
+                    <Statistic value={kpi.value} styles={{ content: { fontSize: 16, fontWeight: 700, color: kpi.color, lineHeight: 1.2 } }} className="!leading-none" />
                   </div>
                 </div>
               ))}

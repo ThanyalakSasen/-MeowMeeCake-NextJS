@@ -12,6 +12,7 @@ import {
   Divider,
   DatePicker,
   Button,
+  message,
 } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import {
@@ -27,6 +28,8 @@ import {
 } from "@ant-design/icons";
 import DataTable, { DataTableAction } from "@/app/components/table";
 import { ENTITY_LABELS_TH } from "@/lib/entityLabels";
+import { computeFieldDiff, FieldDiff } from "@/lib/fieldLabels";
+import { exportToCsv, forceText } from "@/lib/exportCsv";
 
 dayjs.extend(relativeTime);
 dayjs.locale("th");
@@ -35,12 +38,6 @@ dayjs.locale("th");
 // โครงสร้างอ้างอิงจาก src/models/userLogModel.ts
 
 type ActionType = "CREATE" | "READ" | "UPDATE" | "DELETE" | "OTHER";
-
-interface FieldChange {
-  field: string;
-  before: string;
-  after: string;
-}
 
 interface EmployeeLog {
   id: string;
@@ -52,7 +49,7 @@ interface EmployeeLog {
   entity: string | null;
   entity_id: string | null;
   ip_address: string | null;
-  changes?: FieldChange[];
+  changes: FieldDiff[];
   created_at: string;
 }
 
@@ -94,7 +91,6 @@ interface RawApiLog {
 }
 
 function mapApiLog(raw: RawApiLog, userMap: Map<string, string>, roleMap: Map<string, string>): EmployeeLog {
-  const hasChange = raw.before !== undefined || raw.after !== undefined;
   return {
     id: raw._id,
     user_id: raw.user_id,
@@ -105,9 +101,7 @@ function mapApiLog(raw: RawApiLog, userMap: Map<string, string>, roleMap: Map<st
     entity: raw.entity ?? null,
     entity_id: raw.entity_id ?? null,
     ip_address: raw.ip_address ?? null,
-    changes: hasChange
-      ? [{ field: "ข้อมูล", before: JSON.stringify(raw.before ?? "-"), after: JSON.stringify(raw.after ?? "-") }]
-      : undefined,
+    changes: computeFieldDiff(raw.before, raw.after),
     created_at: raw.created_at,
   };
 }
@@ -127,7 +121,7 @@ function StatCard({ label, value, color, icon }: {
       </div>
       <div>
         <p className="text-xs text-slate-400">{label}</p>
-        <p className="text-xl font-semibold text-slate-800">{value}</p>
+        <p className="text-xl font-semibold text-brown-800">{value}</p>
       </div>
     </div>
   );
@@ -153,7 +147,7 @@ function LogDetailDrawer({ log, open, onClose }: {
             {log.user_fullname.charAt(0)}
           </div>
           <div>
-            <p className="text-sm font-semibold text-slate-800">{log.user_fullname}</p>
+            <p className="text-sm font-semibold text-brown-800">{log.user_fullname}</p>
             <p className="text-xs text-slate-400">{log.role_label}</p>
           </div>
         </div>
@@ -182,16 +176,24 @@ function LogDetailDrawer({ log, open, onClose }: {
           <>
             <Divider className="!my-0" />
             <div>
-              <p className="text-xs font-semibold text-slate-700 mb-2">การเปลี่ยนแปลงข้อมูล</p>
+              <p className="text-xs font-semibold text-slate-700 mb-2">
+                {log.changes[0]?.isCreateOnly ? "ข้อมูลที่สร้าง" : log.changes[0]?.isDeleteOnly ? "ข้อมูลที่ถูกลบ" : "การเปลี่ยนแปลงข้อมูล"}
+              </p>
               <div className="flex flex-col gap-2">
                 {log.changes.map((c) => (
-                  <div key={c.field} className="bg-slate-50 border border-slate-100 rounded-lg px-3 py-2">
-                    <p className="text-xs text-slate-400 mb-1">{c.field}</p>
-                    <div className="flex items-center gap-1.5 text-xs">
-                      <span className="text-red-500 line-through decoration-red-300">{c.before}</span>
-                      <span className="text-slate-300">→</span>
-                      <span className="text-green-600 font-medium">{c.after}</span>
-                    </div>
+                  <div key={c.key} className="bg-slate-50 border border-slate-100 rounded-lg px-3 py-2">
+                    <p className="text-xs text-slate-400 mb-1">{c.label}</p>
+                    {c.isCreateOnly ? (
+                      <p className="text-xs text-green-700 font-medium break-words">{c.after}</p>
+                    ) : c.isDeleteOnly ? (
+                      <p className="text-xs text-red-500 line-through decoration-red-300 break-words">{c.before}</p>
+                    ) : (
+                      <div className="flex items-center gap-1.5 text-xs flex-wrap">
+                        <span className="text-red-500 line-through decoration-red-300 break-words">{c.before}</span>
+                        <span className="text-slate-300 flex-shrink-0">→</span>
+                        <span className="text-green-700 font-medium break-words">{c.after}</span>
+                      </div>
+                    )}
                   </div>
                 ))}
               </div>
@@ -213,6 +215,7 @@ export default function UserLogPage() {
   const [dateRange, setDateRange] = useState<[dayjs.Dayjs, dayjs.Dayjs] | null>(null);
   const [selectedLog, setSelectedLog] = useState<EmployeeLog | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
+  const [messageApi, contextHolder] = message.useMessage();
 
   useEffect(() => {
     let cancelled = false;
@@ -274,6 +277,30 @@ export default function UserLogPage() {
     setDrawerOpen(true);
   };
 
+  // --- Export บันทึกการทำงาน (CSV) ตามตัวกรองที่แสดงอยู่บนหน้าจอ ---
+  const handleExport = () => {
+    if (filtered.length === 0) {
+      messageApi.info("ไม่มีข้อมูลให้ Export ในตัวกรองนี้");
+      return;
+    }
+    const headers = ["วันที่-เวลา", "พนักงาน", "ตำแหน่ง", "ประเภท", "การกระทำ", "ประเภทข้อมูล", "รหัสอ้างอิง", "IP Address", "รายละเอียดการเปลี่ยนแปลง"];
+    const rows = filtered.map((l) => [
+      forceText(dayjs(l.created_at).format("DD/MM/YYYY HH:mm")),
+      l.user_fullname,
+      l.role_label,
+      ACTION_TYPE_CONFIG[l.action_type].label,
+      l.action,
+      l.entity ? (ENTITY_LABELS_TH[l.entity] ?? l.entity) : "",
+      l.entity_id ?? "",
+      l.ip_address ?? "",
+      l.changes
+        .map((c) => c.isCreateOnly ? `${c.label}: ${c.after}` : c.isDeleteOnly ? `${c.label}: ลบ (${c.before})` : `${c.label}: ${c.before} → ${c.after}`)
+        .join("; "),
+    ]);
+    exportToCsv(`บันทึกการทำงานพนักงาน_${dayjs().format("YYYYMMDD")}`, headers, rows);
+    messageApi.success(`Export บันทึกการทำงาน ${filtered.length} รายการเรียบร้อยแล้ว`);
+  };
+
   const columns: ColumnsType<EmployeeLog> = [
     {
       title: "เวลา", key: "created_at", width: 130,
@@ -292,7 +319,7 @@ export default function UserLogPage() {
       title: "พนักงาน", key: "employee", width: 150,
       render: (_, r) => (
         <div>
-          <p className="text-xs font-semibold text-slate-800">{r.user_fullname}</p>
+          <p className="text-xs font-semibold text-brown-800">{r.user_fullname}</p>
           <p className="text-xs text-slate-400">{r.role_label}</p>
         </div>
       ),
@@ -338,23 +365,23 @@ export default function UserLogPage() {
 
   return (
     <>
+      {contextHolder}
       {/* ===== Employee Log Content ===== */}
 
       {/* Header */}
-      <div className="mb-6 flex items-center justify-between rounded-xl border border-gray-100 bg-white p-6 shadow-sm">
+      <div className="flex items-start justify-between mb-5">
         <div>
-          <h1 className="text-base font-semibold text-slate-800">บันทึกการทำงานของพนักงาน</h1>
+          <h1 className="text-base font-semibold text-brown-800">บันทึกการทำงานของพนักงาน</h1>
           <p className="text-xs text-slate-400 mt-0.5">
             บันทึกการเข้าใช้งานและการเปลี่ยนแปลงข้อมูลในระบบของพนักงานทุกคน
           </p>
         </div>
         <Button
+          type="primary"
           size="small"
           icon={<DownloadOutlined />}
-          className="!text-xs !h-8"
-          onClick={() => {
-            // TODO: ต่อ export CSV/PDF จริงเมื่อมี API
-          }}
+          className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs !h-8"
+          onClick={handleExport}
         >
           Export
         </Button>

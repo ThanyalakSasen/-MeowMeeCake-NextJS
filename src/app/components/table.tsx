@@ -135,7 +135,7 @@ export default function DataTable<T extends { id: string | number }>({
       {hasToolbar && (
         <div className="flex items-center justify-between gap-3 px-4 py-3 border-b border-slate-100 flex-wrap">
           <div>
-            {title && <p className="text-sm font-semibold text-slate-800">{title}</p>}
+            {title && <p className="text-sm font-semibold text-brown-800">{title}</p>}
             {subtitle && <p className="text-xs text-slate-400 mt-0.5">{subtitle}</p>}
           </div>
           <div className="flex items-center gap-2 flex-wrap">

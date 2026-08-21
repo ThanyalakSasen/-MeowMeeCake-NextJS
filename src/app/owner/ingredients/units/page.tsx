@@ -45,7 +45,7 @@ function UnitListCard({
     <div className="bg-white border border-slate-100 rounded-xl overflow-hidden">
       <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
         <div>
-          <p className="text-sm font-semibold text-slate-800">{title}</p>
+          <p className="text-sm font-semibold text-brown-800">{title}</p>
           <p className="text-xs text-slate-400 mt-0.5">{description}</p>
         </div>
         <Button size="small" icon={<PlusOutlined />} onClick={onAdd} className="!text-xs !h-8">เพิ่มหน่วย</Button>
@@ -58,7 +58,7 @@ function UnitListCard({
             <li key={u.id} className="flex items-center justify-between px-4 py-2.5">
               <div>
                 <div className="flex items-center gap-2">
-                  <p className="text-xs font-semibold text-slate-800">{u.name}</p>
+                  <p className="text-xs font-semibold text-brown-800">{u.name}</p>
                   <span className="text-xs text-slate-400 font-mono">({u.abbr})</span>
                   {u.usageContext.length > 1 && (
                     <Tag color="purple" className="!text-xs !py-0 !leading-4 !m-0">ใช้ได้ทั้งสองแบบ</Tag>
@@ -128,7 +128,7 @@ function UnitFormModal({
       onOk={handleOk}
       okText={editTarget ? "บันทึก" : "เพิ่มหน่วย"}
       cancelText="ยกเลิก"
-      okButtonProps={{ className: "!bg-slate-800 !border-slate-800 hover:!bg-slate-900" }}
+      okButtonProps={{ className: "!bg-brown-800 !border-brown-800 hover:!bg-brown-900" }}
       width={420}
       destroyOnHidden
     >
@@ -236,9 +236,9 @@ export default function UnitsPage() {
     <>
       {contextHolder}
 
-      <div className="mb-6 flex items-center justify-between rounded-xl border border-gray-100 bg-white p-6 shadow-sm">
+      <div className="flex items-start justify-between mb-5">
         <div>
-          <h1 className="text-base font-semibold text-slate-800">จัดการหน่วยนับ</h1>
+          <h1 className="text-base font-semibold text-brown-800">จัดการหน่วยนับ</h1>
           <p className="text-xs text-slate-400 mt-0.5">
             แยกหน่วยที่ใช้กับ &quot;วัตถุดิบ/สูตร&quot; ออกจาก &quot;สินค้า&quot; อย่างชัดเจน — ป้องกันการเลือกหน่วยผิดประเภทตอนกรอกข้อมูล
           </p>

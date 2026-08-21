@@ -19,6 +19,15 @@ const theme: ThemeConfig = {
     fontSizeHeading3: 18,
     fontSizeHeading4: 16,
     fontSizeHeading5: 14,
+
+    // ธีมสีน้ำตาล (Coffee) — สีหลักของแบรนด์ ให้คอมโพเนนต์ antd ที่ไม่ได้ครอบสี
+    // ด้วย Tailwind (!bg-brown-800 ฯลฯ) เอง ใช้สีนี้แทนสีฟ้า default ของ antd ด้วย
+    // เช่น Switch ตอนเปิด, focus ring, ปุ่ม type="primary" เปล่าๆ, ลิงก์
+    colorPrimary: "#4B2E2B",
+    colorPrimaryHover: "#603D2A",
+    colorPrimaryActive: "#37201D",
+    colorLink: "#7C4F35",
+    colorLinkHover: "#4B2E2B",
   },
 };
 

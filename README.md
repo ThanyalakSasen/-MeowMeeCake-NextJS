@@ -44,3 +44,4 @@ React install package
     5. npm install recharts
     6. npm install mongoose
     7. npm install sweetalert2
+    8. npm install -D playwright

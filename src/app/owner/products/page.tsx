@@ -140,7 +140,7 @@ function Toggle({ checked, onChange, ariaLabel }: { checked: boolean; onChange: 
   return (
     <label className="relative w-8 h-[18px] cursor-pointer flex-shrink-0" aria-label={ariaLabel}>
       <input type="checkbox" className="sr-only" checked={checked} onChange={(e) => onChange(e.target.checked)} />
-      <span className={`absolute inset-0 rounded-full border transition-colors duration-150 ${checked ? "bg-slate-800 border-slate-800" : "bg-slate-200 border-slate-200"}`} />
+      <span className={`absolute inset-0 rounded-full border transition-colors duration-150 ${checked ? "bg-brown-800 border-brown-800" : "bg-slate-200 border-slate-200"}`} />
       <span className={`absolute top-[2px] left-[2px] w-[13px] h-[13px] rounded-full bg-white shadow-sm transition-transform duration-150 ${checked ? "translate-x-[13px]" : "translate-x-0"}`} />
     </label>
   );
@@ -175,7 +175,7 @@ function ProductCard({ product, onToggle, onDelete }: {
 }) {
   return (
     <div className="bg-white border border-slate-100 rounded-xl overflow-hidden hover:shadow-md hover:border-slate-200 transition-all">
-      <div className="relative h-28 overflow-hidden">
+      <div className="relative h-40 overflow-hidden">
         <ProductThumb product={product} className="w-full h-full text-2xl" />
         <span className="absolute top-1.5 left-1.5"><TypeBadge type={product.product_type} /></span>
         <StockBadge product={product} />
@@ -183,8 +183,8 @@ function ProductCard({ product, onToggle, onDelete }: {
 
       <div className="px-3 py-2.5">
         <p className="text-xs text-slate-400 mb-0.5">{product.category}</p>
-        <p className="text-xs font-semibold text-slate-800 truncate mb-1">{product.product_name_th}</p>
-        <p className="text-sm font-semibold text-slate-800 mb-1.5">
+        <p className="text-xs font-semibold text-brown-800 truncate mb-1">{product.product_name_th}</p>
+        <p className="text-sm font-semibold text-brown-800 mb-1.5">
           ฿{product.product_price.toLocaleString()}
           <span className="text-xs font-normal text-slate-400"> / {product.unit}</span>
         </p>
@@ -262,14 +262,14 @@ function ProductTableRow({ product, onToggle, onDelete }: {
         <div className="flex items-center gap-2">
           <ProductThumb product={product} className="w-8 h-8 rounded-lg text-base flex-shrink-0 border border-slate-100" />
           <div>
-            <p className="text-xs font-medium text-slate-800">{product.product_name_th}</p>
+            <p className="text-xs font-medium text-brown-800">{product.product_name_th}</p>
             <p className="text-xs text-slate-400">{product.sku}</p>
           </div>
         </div>
       </td>
       <td className="px-3 py-2.5 text-xs text-slate-600">{product.category}</td>
       <td className="px-3 py-2.5"><TypeBadge type={product.product_type} /></td>
-      <td className="px-3 py-2.5 text-xs text-slate-800 font-medium">฿{product.product_price.toLocaleString()}</td>
+      <td className="px-3 py-2.5 text-xs text-brown-800 font-medium">฿{product.product_price.toLocaleString()}</td>
       <td className={`px-3 py-2.5 text-xs font-medium ${stockColor}`}>{stockDisplay}</td>
       <td className="px-3 py-2.5 text-xs text-slate-500">
         <span className="text-amber-400">★</span> {product.avg_rating.toFixed(1)} ({product.review_count})
@@ -423,14 +423,14 @@ export default function ProductManagePage() {
       {/* ===== Product Manage Content ===== */}
 
       {/* Header */}
-      <div className="mb-6 flex items-center justify-between rounded-xl border border-gray-100 bg-white p-6 shadow-sm">
+      <div className="flex items-start justify-between mb-5">
         <div>
-          <h1 className="text-base font-semibold text-slate-800">รายการสินค้าทั้งหมด</h1>
+          <h1 className="text-base font-semibold text-brown-800">รายการสินค้าทั้งหมด</h1>
           <p className="text-xs text-slate-400 mt-0.5">จัดการสินค้าพร้อมขายและพรีออเดอร์ทั้งหมด {products.length} รายการ</p>
         </div>
         <Link
           href="/owner/products/addProducts"
-          className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-blue-700"
+          className="inline-flex items-center gap-2 rounded-lg !bg-brown-800 px-4 py-2.5 text-sm font-medium !text-white shadow-sm transition-all hover:!bg-brown-900"
         >
           <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
             <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
@@ -464,7 +464,7 @@ export default function ProductManagePage() {
                   {cat.emoji && <span className="mr-1">{cat.emoji}</span>}
                   {cat.label}
                 </p>
-                <p className="text-xl font-semibold text-slate-800">{catCounts(cat.key)}</p>
+                <p className="text-xl font-semibold text-brown-800">{catCounts(cat.key)}</p>
                 <p className="text-xs text-slate-400 mt-0.5">รายการ</p>
               </button>
             ))}
@@ -497,7 +497,7 @@ export default function ProductManagePage() {
                   onClick={() => setTab(t)}
                   className={`px-3 py-1.5 text-xs whitespace-nowrap border-none font-${tab === t ? "medium" : "normal"} transition-colors ${
                     tab === t
-                      ? "bg-slate-100 text-slate-800"
+                      ? "bg-slate-100 text-brown-800"
                       : "bg-transparent text-slate-400 hover:bg-slate-50 hover:text-slate-600"
                   }`}
                 >
@@ -612,7 +612,7 @@ export default function ProductManagePage() {
                   type="button"
                   className={`w-7 h-7 rounded-lg border text-xs font-medium transition-colors ${
                     p === "1"
-                      ? "bg-slate-800 border-slate-800 text-white"
+                      ? "bg-brown-800 border-brown-800 text-white"
                       : "bg-white border-slate-200 text-slate-500 hover:bg-slate-50"
                   }`}
                 >

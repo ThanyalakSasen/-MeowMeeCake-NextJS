@@ -8,13 +8,11 @@ import {
   ProductStat,
   CATEGORY_COLORS,
   fmtBaht,
-  fmtPct,
-  marginColor,
 } from "@/types/salesTypes";
 import { useSalesTransactions } from "../useSalesTransactions";
 
 // ─── Types ───────────────────────────────────────
-type Mode = "revenue" | "profit" | "qty" | "margin";
+type Mode = "revenue" | "profit" | "qty";
 type TimeRange = "day" | "week" | "month" | "quarter" | "year";
 type SortDir = "desc" | "asc";
 type CatFilter = "all" | string;
@@ -24,7 +22,6 @@ const MODE_OPTIONS: { value: Mode; label: string }[] = [
   { value: "revenue", label: "ยอดขาย" },
   { value: "profit", label: "กำไร" },
   { value: "qty", label: "จำนวน" },
-  { value: "margin", label: "Margin %" },
 ];
 
 const RANGE_OPTIONS: { value: TimeRange; label: string }[] = [
@@ -41,25 +38,21 @@ const CAT_ALL = "all";
 function getVal(p: ProductStat, mode: Mode): number {
   if (mode === "revenue") return p.revenue;
   if (mode === "profit") return p.profit;
-  if (mode === "qty") return p.qty;
-  return p.margin;
+  return p.qty;
 }
 
 function fmtVal(p: ProductStat | null | undefined, mode: Mode): string {
   if (!p) return "-";
   if (mode === "revenue") return fmtBaht(p.revenue ?? 0);
   if (mode === "profit") return fmtBaht(p.profit ?? 0);
-  if (mode === "qty") return (p.qty ?? 0).toLocaleString() + " ชิ้น";
-  return fmtPct(p.margin ?? 0);
+  return (p.qty ?? 0).toLocaleString() + " ชิ้น";
 }
 
 function getSubText(p: ProductStat | null | undefined, mode: Mode): string {
   if (!p) return "";
-  if (mode === "revenue")
-    return `${fmtBaht(p.profit ?? 0)} กำไร · ${fmtPct(p.margin ?? 0)}`;
-  if (mode === "profit") return `Margin ${fmtPct(p.margin ?? 0)}`;
-  if (mode === "qty") return fmtBaht(p.revenue ?? 0);
-  return `${fmtBaht(p.profit ?? 0)} กำไร`;
+  if (mode === "revenue") return `${fmtBaht(p.profit ?? 0)} กำไร`;
+  if (mode === "profit") return `${fmtBaht(p.revenue ?? 0)} ยอดขาย`;
+  return fmtBaht(p.revenue ?? 0);
 }
 
 // bar segments per mode: [{value, color}]
@@ -71,15 +64,13 @@ function getBarSegments(
   const revenue = p.revenue ?? 0;
   const profit = p.profit ?? 0;
   const qty = p.qty ?? 0;
-  const margin = p.margin ?? 0;
   if (mode === "revenue")
     return [
       { v: revenue, color: catColor },
       { v: profit, color: "#22c55e" },
     ];
   if (mode === "profit") return [{ v: profit, color: "#22c55e" }];
-  if (mode === "qty") return [{ v: qty, color: catColor }];
-  return [{ v: margin, color: marginColor(margin) }];
+  return [{ v: qty, color: catColor }];
 }
 
 function getLegendItems(
@@ -92,12 +83,6 @@ function getLegendItems(
       { color: "#22c55e", label: "กำไร" },
     ];
   if (mode === "profit") return [{ color: "#22c55e", label: "กำไร" }];
-  if (mode === "margin")
-    return [
-      { color: "#15803d", label: "≥ 45%" },
-      { color: "#f59e0b", label: "35–44%" },
-      { color: "#dc2626", label: "< 35%" },
-    ];
   return cats.map((c) => ({
     color: CATEGORY_COLORS[c] ?? "#94a3b8",
     label: c,
@@ -133,7 +118,7 @@ function CategoryPill({
       onClick={onClick}
       className={`px-2.5 py-1 font-medium rounded-full border transition-all ${
         active
-          ? "border-slate-700 text-slate-800 bg-slate-50 font-medium"
+          ? "border-slate-700 text-brown-800 bg-slate-50 font-medium"
           : "border-slate-200 text-slate-400 hover:text-slate-600 hover:border-slate-300"
       }`}
     >
@@ -157,11 +142,7 @@ function HorizontalBar({
         const pct = maxVal > 0 ? Math.max((seg.v / maxVal) * 100, 1.5) : 0;
         const isShort = pct < 20;
         const labelText =
-          mode === "qty"
-            ? seg.v.toLocaleString() + " ชิ้น"
-            : mode === "margin"
-              ? fmtPct(seg.v)
-              : fmtBaht(seg.v);
+          mode === "qty" ? seg.v.toLocaleString() + " ชิ้น" : fmtBaht(seg.v);
         return (
           <div
             key={i}
@@ -202,15 +183,15 @@ function SummaryCard({
   color?: string;
 }) {
   return (
-    <div className="bg-slate-50 rounded-xl px-3.5 py-3">
+    <div className="bg-white border border-slate-100 rounded-xl px-4 py-3">
       <p className="text-xs text-slate-400 mb-1">{label}</p>
       <p
-        className="text-lg font-semibold"
+        className="text-xl font-semibold"
         style={{ color: color ?? "#1e293b" }}
       >
         {value}
       </p>
-      {sub && <p className="text-xs text-slate-400 mt-0.5">{sub}</p>}
+      {sub && <p className="text-xs text-slate-400 mt-1">{sub}</p>}
     </div>
   );
 }
@@ -340,34 +321,22 @@ export default function ProductHorizontalBar() {
   // summary
   const totalRevenue = rows.reduce((s, p) => s + p.revenue, 0);
   const totalProfit = rows.reduce((s, p) => s + p.profit, 0);
-  const avgMargin =
-    rows.length > 0 ? rows.reduce((s, p) => s + p.margin, 0) / rows.length : 0;
   const topProduct = rows.length > 0 ? rows[0] : null;
 
   const legend = getLegendItems(mode, categories);
 
-  if (loading) {
-    return (
-      <div className="bg-white border border-slate-100 rounded-xl overflow-hidden py-16 text-center">
-        <Spin />
-      </div>
-    );
-  }
-
   return (
-    <div className="bg-white border border-slate-100 rounded-xl overflow-hidden">
+    <>
       {/* Header */}
-      <div className="px-4 py-3 border-b border-slate-100">
-        <p className="text-sm font-semibold text-slate-800">
-          เปรียบเทียบสินค้า
-        </p>
-        <p className="text-xs text-slate-400 mt-0.5">
-          Horizontal bar · เรียงตามค่าที่เลือก
-        </p>
+      <div className="flex items-start justify-between mb-5">
+        <div>
+          <h1 className="text-base font-semibold text-brown-800">เปรียบเทียบสินค้า</h1>
+          <p className="text-xs text-slate-400 mt-0.5">Horizontal bar · เรียงตามค่าที่เลือก</p>
+        </div>
       </div>
 
       {/* Summary row */}
-      <div className="grid grid-cols-3 gap-2 mt-4 pt-4 border-t border-slate-100">
+      <div className="grid grid-cols-3 gap-3 mb-5">
         <SummaryCard
           label="ยอดขายรวม"
           value={fmtBaht(totalRevenue)}
@@ -376,7 +345,6 @@ export default function ProductHorizontalBar() {
         <SummaryCard
           label="กำไรรวม"
           value={fmtBaht(totalProfit)}
-          sub={`Margin เฉลี่ย ${avgMargin.toFixed(1)}%`}
           color="#15803d"
         />
         <SummaryCard
@@ -391,6 +359,12 @@ export default function ProductHorizontalBar() {
         />
       </div>
 
+      {loading ? (
+        <div className="bg-white border border-slate-100 rounded-xl overflow-hidden py-16 text-center">
+          <Spin />
+        </div>
+      ) : (
+      <div className="bg-white border border-slate-100 rounded-xl overflow-hidden">
       <div className="p-4">
         {/* Controls row */}
         <div className="flex items-center gap-2 mb-4 flex-wrap">
@@ -450,7 +424,7 @@ export default function ProductHorizontalBar() {
                 onClick={() => setRange(opt.value)}
                 className={`px-3 py-1.5 text-xs rounded-md font-medium transition-all ${
                   range === opt.value
-                    ? "bg-white text-slate-800 shadow-sm"
+                    ? "bg-white text-brown-800 shadow-sm"
                     : "text-slate-400 hover:text-slate-600"
                 }`}
               >
@@ -468,7 +442,7 @@ export default function ProductHorizontalBar() {
                 onClick={() => setMode(opt.value)}
                 className={`px-3 py-1.5 text-xs rounded-md font-medium transition-all ${
                   mode === opt.value
-                    ? "bg-white text-slate-800 shadow-sm"
+                    ? "bg-white text-brown-800 shadow-sm"
                     : "text-slate-400 hover:text-slate-600"
                 }`}
               >
@@ -511,7 +485,7 @@ export default function ProductHorizontalBar() {
                   {p.emoji}
                 </span>
                 <div className="min-w-0">
-                  <p className="text-xs font-medium text-slate-800 truncate">
+                  <p className="text-xs font-medium text-brown-800 truncate">
                     {p.name}
                   </p>
                   <p className="text-sm text-slate-400">{p.category}</p>
@@ -527,7 +501,7 @@ export default function ProductHorizontalBar() {
 
               {/* Value + sub */}
               <div className="text-right">
-                <p className="text-sm font-semibold text-slate-800">
+                <p className="text-sm font-semibold text-brown-800">
                   {fmtVal(p, mode)}
                 </p>
                 <p className="text-xs text-slate-400 mt-0.5">
@@ -539,6 +513,8 @@ export default function ProductHorizontalBar() {
         </div>
         )}
       </div>
-    </div>
+      </div>
+      )}
+    </>
   );
 }

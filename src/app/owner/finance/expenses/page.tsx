@@ -32,6 +32,7 @@ import {
   WarningOutlined,
   ClockCircleOutlined,
 } from "@ant-design/icons";
+import { exportToCsv, forceText } from "@/lib/exportCsv";
 
 dayjs.locale("th");
 
@@ -195,7 +196,7 @@ function useColumns(
       key: "description",
       render: (v: string, record: Expense) => (
         <div>
-          <p className="text-xs font-medium text-slate-800">{v}</p>
+          <p className="text-xs font-medium text-brown-800">{v}</p>
           {record.vendor && (
             <p className="text-xs text-slate-400">{record.vendor}</p>
           )}
@@ -320,7 +321,7 @@ function ExpenseForm({
   return (
     <div className="bg-white border border-slate-100 rounded-xl overflow-hidden mb-4">
       <div className="px-4 py-3 border-b border-slate-100">
-        <p className="text-sm font-semibold text-slate-800">
+        <p className="text-sm font-semibold text-brown-800">
           {editTarget ? "แก้ไขรายการค่าใช้จ่าย" : "บันทึกรายการค่าใช้จ่าย"}
         </p>
         <p className="text-xs text-slate-400 mt-0.5">
@@ -469,7 +470,7 @@ function ExpenseForm({
             type="primary"
             icon={<SaveOutlined />}
             onClick={handleSubmit}
-            className="!bg-slate-800 !border-slate-800 hover:!bg-slate-900 !text-xs"
+            className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs"
           >
             บันทึกรายการ
           </Button>
@@ -623,6 +624,28 @@ export default function ExpensePage() {
       .sort((a, b) => a.dueDate.localeCompare(b.dueDate));
   }, [expenses]);
 
+  // --- Export รายจ่าย (CSV) ของเดือนที่กำลังดูอยู่ ---
+  const handleExport = () => {
+    if (monthExpenses.length === 0) {
+      messageApi.info("ไม่มีรายการค่าใช้จ่ายให้ Export ในเดือนนี้");
+      return;
+    }
+    const headers = ["วันที่", "รายการ", "หมวดหมู่", "จำนวนเงิน", "วิธีชำระ", "ผู้ขาย/ร้านค้า", "รายจ่ายประจำ", "มีใบเสร็จ", "หมายเหตุ"];
+    const rows = monthExpenses.map((e) => [
+      forceText(dayjs(e.date).format("DD/MM/YYYY")),
+      e.description,
+      e.category,
+      e.amount,
+      e.paymentMethod,
+      e.vendor,
+      e.isRecurring ? "ใช่" : "ไม่ใช่",
+      e.receiptUrl ? "มี" : "ไม่มี",
+      e.note,
+    ]);
+    exportToCsv(`รายจ่าย_${selectedMonth}`, headers, rows);
+    messageApi.success(`Export รายจ่าย ${monthExpenses.length} รายการเรียบร้อยแล้ว`);
+  };
+
   return (
     <>
       {contextHolder}
@@ -630,9 +653,9 @@ export default function ExpensePage() {
       {/* ===== Expense Content ===== */}
 
       {/* Header */}
-      <div className="mb-6 flex items-center justify-between rounded-xl border border-gray-100 bg-white p-6 shadow-sm">
+      <div className="flex items-start justify-between mb-5">
         <div>
-          <h1 className="text-base font-semibold text-slate-800">
+          <h1 className="text-base font-semibold text-brown-800">
             บันทึกค่าใช้จ่าย
           </h1>
           <p className="text-xs text-slate-400 mt-0.5">
@@ -640,7 +663,7 @@ export default function ExpensePage() {
           </p>
         </div>
         <div className="flex gap-2 flex-shrink-0">
-          <Button icon={<DownloadOutlined />} className="!text-xs !h-8">
+          <Button type="primary" icon={<DownloadOutlined />} className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs !h-8" onClick={handleExport}>
             Export
           </Button>
           <Button
@@ -650,7 +673,7 @@ export default function ExpensePage() {
               setEditTarget(null);
               setShowForm(true);
             }}
-            className="!bg-slate-800 !border-slate-800 hover:!bg-slate-900 !text-xs !h-8"
+            className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs !h-8"
           >
             บันทึกรายการใหม่
           </Button>
@@ -716,7 +739,7 @@ export default function ExpensePage() {
           {/* Recent table */}
           <div className="bg-white border border-slate-100 rounded-xl overflow-hidden">
             <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
-              <p className="text-sm font-semibold text-slate-800">
+              <p className="text-sm font-semibold text-brown-800">
                 รายการค่าใช้จ่ายล่าสุด
               </p>
               <span className="text-xs text-slate-400 cursor-pointer hover:text-slate-600 transition-colors">
@@ -741,7 +764,7 @@ export default function ExpensePage() {
           {/* Month selector */}
           <div className="bg-white border border-slate-100 rounded-xl overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-100">
-              <p className="text-sm font-semibold text-slate-800">เลือกเดือน</p>
+              <p className="text-sm font-semibold text-brown-800">เลือกเดือน</p>
             </div>
             <div className="px-4 py-3">
               <Select
@@ -757,7 +780,7 @@ export default function ExpensePage() {
           {/* Monthly summary */}
           <div className="bg-white border border-slate-100 rounded-xl overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-100">
-              <p className="text-sm font-semibold text-slate-800">
+              <p className="text-sm font-semibold text-brown-800">
                 สรุปเดือน{monthOptions.find((m) => m.value === selectedMonth)?.label ?? ""}
               </p>
             </div>
@@ -798,7 +821,7 @@ export default function ExpensePage() {
           {/* Category breakdown */}
           <div className="bg-white border border-slate-100 rounded-xl overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-100">
-              <p className="text-sm font-semibold text-slate-800">
+              <p className="text-sm font-semibold text-brown-800">
                 ค่าใช้จ่ายแยกตามหมวด
               </p>
             </div>
@@ -824,7 +847,7 @@ export default function ExpensePage() {
                       showInfo={false}
                       size="small"
                       strokeColor={cat.color}
-                      trailColor="#f1f5f9"
+                      railColor="#f1f5f9"
                     />
                   </div>
                 );
@@ -835,7 +858,7 @@ export default function ExpensePage() {
           {/* Recurring reminders */}
           <div className="bg-white border border-slate-100 rounded-xl overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-100">
-              <p className="text-sm font-semibold text-slate-800">
+              <p className="text-sm font-semibold text-brown-800">
                 รายจ่ายประจำที่ใกล้ครบกำหนด
               </p>
             </div>
@@ -859,7 +882,7 @@ export default function ExpensePage() {
                       <ClockCircleOutlined className="text-slate-400 text-xs" />
                     )}
                     <div>
-                      <p className="text-xs font-medium text-slate-800">
+                      <p className="text-xs font-medium text-brown-800">
                         {r.name}
                       </p>
                       <p className="text-xs text-slate-400">

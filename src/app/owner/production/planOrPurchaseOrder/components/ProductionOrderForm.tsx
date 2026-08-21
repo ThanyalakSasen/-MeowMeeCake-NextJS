@@ -251,7 +251,7 @@ export default function ProductionOrderForm({ order, products, productRecipeMap,
       {/* ── Header ── */}
       <div className="flex items-start justify-between mb-5">
         <div>
-          <h1 className="text-base font-semibold text-slate-800">
+          <h1 className="text-base font-semibold text-brown-800">
             {isEdit ? `แก้ไขใบสั่งผลิต — ${order!.production_no}` : "สร้างใบสั่งผลิต"}
           </h1>
           <p className="text-xs text-slate-400 mt-0.5">
@@ -275,7 +275,7 @@ export default function ProductionOrderForm({ order, products, productRecipeMap,
           showIcon
           icon={<ExclamationCircleOutlined />}
           className="mb-4"
-          message="วัตถุดิบไม่เพียงพอ"
+          title="วัตถุดิบไม่เพียงพอ"
           description={
             <ul className="text-xs mt-1 space-y-0.5">
               {missingIngredients.map((m, i) => (
@@ -407,10 +407,10 @@ export default function ProductionOrderForm({ order, products, productRecipeMap,
               placeholder="เลือกสินค้า"
               onChange={(v) => handleProductChange(row.key, v)}
               disabled={isEdit || isFinal}
-              showSearch
-              filterOption={(q, opt) =>
-                String(opt?.label ?? "").toLowerCase().includes(q.toLowerCase())
-              }
+              showSearch={{
+                filterOption: (q, opt) =>
+                  String(opt?.label ?? "").toLowerCase().includes(q.toLowerCase()),
+              }}
               options={products.map((p) => ({
                 value: p._id,
                 label: p.product_name_th,
@@ -432,7 +432,7 @@ export default function ProductionOrderForm({ order, products, productRecipeMap,
               value={row.planned_qty}
               onChange={(v) => updateRow(row.key, { planned_qty: v ?? 1 })}
               disabled={isFinal}
-              addonAfter={<span className="text-xs text-slate-400">{row.product?.unit?.unit_abbr ?? ""}</span>}
+              suffix={<span className="text-xs text-slate-400">{row.product?.unit?.unit_abbr ?? ""}</span>}
             />
 
             {/* หมายเหตุ */}
@@ -489,7 +489,7 @@ export default function ProductionOrderForm({ order, products, productRecipeMap,
               <p className="text-xs text-slate-400">ต้นทุนประมาณรวม</p>
               <p className="text-xs text-slate-400">(จาก estimated_cost_per_batch × จำนวน)</p>
             </div>
-            <p className="text-sm font-bold text-slate-800">
+            <p className="text-sm font-bold text-brown-800">
               ฿{totalCost.toLocaleString("th-TH", { maximumFractionDigits: 0 })}
             </p>
           </div>
@@ -520,7 +520,7 @@ export default function ProductionOrderForm({ order, products, productRecipeMap,
                 icon={<SaveOutlined />}
                 loading={submitting}
                 onClick={handleSubmit}
-                className="!bg-slate-800 !border-slate-800 hover:!bg-slate-900 !text-xs !h-8"
+                className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs !h-8"
               >
                 {isEdit ? "บันทึกการแก้ไข" : "สร้างใบสั่งผลิต"}
               </Button>

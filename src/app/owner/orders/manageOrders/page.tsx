@@ -21,6 +21,7 @@ import {
   isFinalStatus,
   formatCurrency,
 } from "@/types/orderTypes"
+import { exportToCsv, forceText } from "@/lib/exportCsv";
 
 // ==============================================
 // จัดการคำสั่งซื้อ — หน้าเดียว ใช้แท็บสลับ พร้อมขาย / พรีออเดอร์
@@ -122,7 +123,7 @@ function OrderDetailDrawer({ order, open, onClose, onVerifyPayment }: {
             {order.customerName.slice(0, 2)}
           </div>
           <div>
-            <p className="text-sm font-semibold text-slate-800">{order.customerName}</p>
+            <p className="text-sm font-semibold text-brown-800">{order.customerName}</p>
             <p className="text-xs text-slate-400">{order.customerPhone}</p>
           </div>
         </div>
@@ -140,7 +141,7 @@ function OrderDetailDrawer({ order, open, onClose, onVerifyPayment }: {
           <Alert
             type="warning"
             showIcon
-            message="ยังไม่ได้รับชำระเงิน"
+            title="ยังไม่ได้รับชำระเงิน"
             description="พรีออเดอร์นี้ต้องรอลูกค้าชำระเงินก่อน จึงจะเริ่มขั้นตอนผลิตได้"
             className="!text-xs"
           />
@@ -213,7 +214,7 @@ function OrderDetailDrawer({ order, open, onClose, onVerifyPayment }: {
                     <Button
                       size="small"
                       type="primary"
-                      className="!text-xs !h-7 !bg-slate-800 !border-slate-800 hover:!bg-slate-900"
+                      className="!text-xs !h-7 !bg-brown-800 !border-brown-800 hover:!bg-brown-900"
                       onClick={() => onVerifyPayment(order)}
                     >
                       ยืนยันการชำระเงิน
@@ -231,7 +232,7 @@ function OrderDetailDrawer({ order, open, onClose, onVerifyPayment }: {
 
         <div className="flex items-center justify-between">
           <span className="text-sm font-medium text-slate-700">ยอดรวม</span>
-          <span className="text-lg font-bold text-slate-800">{formatCurrency(order.totalAmount)}</span>
+          <span className="text-lg font-bold text-brown-800">{formatCurrency(order.totalAmount)}</span>
         </div>
       </div>
     </Drawer>
@@ -322,6 +323,32 @@ function OrderListPanel({
     }
   };
 
+  // --- Export ออเดอร์ (CSV) ตามตัวกรองสถานะ/การชำระเงินที่แสดงอยู่บนหน้าจอ ---
+  const handleExport = () => {
+    if (filtered.length === 0) {
+      messageApi.info("ไม่มีออเดอร์ให้ Export ในตัวกรองนี้");
+      return;
+    }
+    const headers = [
+      "เลขออเดอร์", "วันที่สั่ง", "ลูกค้า", "เบอร์โทร", "รายการสินค้า",
+      "ยอดรวม", "สถานะ", "สถานะการชำระเงิน",
+      ...(type === "preorder" ? ["Lead Time (วัน)"] : []),
+    ];
+    const rows = filtered.map((o) => [
+      o.orderNo,
+      forceText(dayjs(o.createdAt).format("DD/MM/YYYY HH:mm")),
+      o.customerName,
+      o.customerPhone,
+      o.items.map((it) => `${it.name} x${it.qty}`).join(", "),
+      o.totalAmount,
+      STATUS_CONFIG[o.status].label,
+      PAYMENT_STATUS_CONFIG[o.paymentStatus].label,
+      ...(type === "preorder" ? [o.leadTimeDays ?? ""] : []),
+    ]);
+    exportToCsv(`คำสั่งซื้อ_${type === "ready" ? "พร้อมขาย" : "พรีออเดอร์"}_${dayjs().format("YYYYMMDD")}`, headers, rows);
+    messageApi.success(`Export คำสั่งซื้อ ${filtered.length} รายการเรียบร้อยแล้ว`);
+  };
+
   const columns: ColumnsType<Order> = [
     {
       title: "เลขออเดอร์",
@@ -329,7 +356,7 @@ function OrderListPanel({
       width: 110,
       render: (_: unknown, r: Order) => (
         <div>
-          <p className="text-xs font-semibold text-slate-800">{r.orderNo}</p>
+          <p className="text-xs font-semibold text-brown-800">{r.orderNo}</p>
           <p className="text-xs text-slate-400">{dayjs(r.createdAt).format("D MMM HH:mm")}</p>
         </div>
       ),
@@ -343,7 +370,7 @@ function OrderListPanel({
             {r.customerName.slice(0, 2)}
           </div>
           <div>
-            <p className="text-xs font-medium text-slate-800">{r.customerName}</p>
+            <p className="text-xs font-medium text-brown-800">{r.customerName}</p>
             <p className="text-xs text-slate-400">{r.customerPhone}</p>
           </div>
         </div>
@@ -373,7 +400,7 @@ function OrderListPanel({
       key: "totalAmount",
       align: "right" as const,
       width: 90,
-      render: (v: number) => <span className="text-xs font-semibold text-slate-800">{formatCurrency(v)}</span>,
+      render: (v: number) => <span className="text-xs font-semibold text-brown-800">{formatCurrency(v)}</span>,
     },
     {
       title: "สถานะ",
@@ -484,7 +511,7 @@ function OrderListPanel({
           type="warning"
           showIcon
           className="mb-3"
-          message={`มี ${unreviewedPaymentOrders.length} ออเดอร์ที่ยังไม่ได้ตรวจสอบ/แก้ไขสถานะการชำระเงิน`}
+          title={`มี ${unreviewedPaymentOrders.length} ออเดอร์ที่ยังไม่ได้ตรวจสอบ/แก้ไขสถานะการชำระเงิน`}
           action={
             <Button size="small" className="!text-xs" onClick={() => setPaymentFilter("pending")}>
               ดูรายการ
@@ -523,6 +550,7 @@ function OrderListPanel({
             })),
           ]}
         />
+        <Button type="primary" icon={<DownloadOutlined />} size="middle" className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs" onClick={handleExport}>Export</Button>
       </div>
 
       <Table<Order>
@@ -636,12 +664,11 @@ export default function OrderManagePage() {
 
       <div className="flex items-start justify-between mb-5">
         <div>
-          <h1 className="text-base font-semibold text-slate-800">จัดการคำสั่งซื้อ</h1>
+          <h1 className="text-base font-semibold text-brown-800">จัดการคำสั่งซื้อ</h1>
           <p className="text-xs text-slate-400 mt-0.5">
             ติดตามและจัดการคำสั่งซื้อทั้งหมด {orders.length} รายการ
           </p>
         </div>
-        <Button icon={<DownloadOutlined />} className="!text-xs !h-8">Export</Button>
       </div>
 
       <Segmented

@@ -384,14 +384,14 @@ export default function RolePermissionPage() {
       {contextHolder}
 
       {/* Page header */}
-      <div className="mb-6 flex items-center justify-between rounded-xl border border-gray-100 bg-white p-6 shadow-sm">
+      <div className="flex items-start justify-between mb-5">
         <div>
-          <h1 className="text-base font-semibold text-slate-800">จัดการสิทธิ์การเข้าถึง</h1>
+          <h1 className="text-base font-semibold text-brown-800">จัดการสิทธิ์การเข้าถึง</h1>
           <p className="text-xs text-slate-400 mt-0.5">กำหนดสิทธิ์การใช้งานระบบให้แต่ละ Role ของพนักงาน</p>
         </div>
         <Button
           type="primary" icon={<PlusOutlined />} onClick={() => setModalOpen(true)}
-          className="inline-flex items-center gap-2 rounded-lg bg-blue-600 px-4 py-2.5 text-sm font-medium text-white shadow-sm transition-all hover:bg-blue-700"
+          className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs !h-8"
         >
           เพิ่ม Role ใหม่
         </Button>
@@ -422,7 +422,7 @@ export default function RolePermissionPage() {
                   {emoji}
                 </div>
                 <div className="flex-1 min-w-0">
-                  <p className="text-xs font-medium text-slate-800 truncate">{role.role_name}</p>
+                  <p className="text-xs font-medium text-brown-800 truncate">{role.role_name}</p>
                   <p className="text-xs text-slate-400 mt-0.5">{memberCounts[role._id] ?? 0} คน</p>
                 </div>
                 {isSelected
@@ -448,7 +448,7 @@ export default function RolePermissionPage() {
           <div className="flex items-start justify-between px-4 py-3.5 border-b border-slate-100">
             <div>
               <div className="flex items-center gap-2">
-                <h2 className="text-sm font-semibold text-slate-800">{selectedRole.role_name}</h2>
+                <h2 className="text-sm font-semibold text-brown-800">{selectedRole.role_name}</h2>
                 <Tag color={roleVisual(selectedRole).badgeColor} className="!text-xs !py-0 !leading-5">
                   {selectedRole.role_type}
                 </Tag>
@@ -474,7 +474,7 @@ export default function RolePermissionPage() {
               </Popconfirm>
               <Button
                 size="small" type="primary" icon={<SaveOutlined />} onClick={handleSave} loading={saving}
-                className="!bg-slate-800 !border-slate-800 hover:!bg-slate-900 !text-xs"
+                className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs"
               >
                 บันทึกสิทธิ์
               </Button>
@@ -493,7 +493,7 @@ export default function RolePermissionPage() {
                   title={<span className="text-xs text-slate-400">{s.label}</span>}
                   value={s.title}
                   suffix={<span className="text-xs text-slate-400">สิทธิ์</span>}
-                  valueStyle={s.valueStyle}
+                  styles={{ content: s.valueStyle }}
                   className="!leading-none"
                 />
               </div>
@@ -504,7 +504,7 @@ export default function RolePermissionPage() {
           <Collapse
             defaultActiveKey={MENU_KEYS}
             ghost
-            expandIconPosition="end"
+            expandIconPlacement="end"
             className="!rounded-none"
             items={MENU_KEYS.map((menuKey) => ({
               key: menuKey,
@@ -543,7 +543,7 @@ export default function RolePermissionPage() {
         onOk={handleAddRole}
         okText="สร้าง Role"
         cancelText="ยกเลิก"
-        okButtonProps={{ className: "!bg-slate-800 !border-slate-800 hover:!bg-slate-900" }}
+        okButtonProps={{ className: "!bg-brown-800 !border-brown-800 hover:!bg-brown-900" }}
         width={400}
         destroyOnHidden
       >

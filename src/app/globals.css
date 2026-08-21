@@ -14,6 +14,20 @@
   --font-size-lg:   1.25rem;    /* 20px */
   --font-size-xl:   1.375rem;   /* 22px — สูงสุดของทั้งโปรเจกต์ */
   --font-size-2xl:  1.375rem;   /* 22px (เท่ากับ xl เพราะชนเพดานสูงสุด) */
+
+  /* ธีมสีน้ำตาล Coffee: bg-brown-*, text-brown-*, border-brown-* ใช้แทนที่ slate-800/900 เดิม
+     ทุกจุดที่เป็นสีหลักของแบรนด์ (ปุ่มหลัก หัวข้อ แถบเมนูที่เลือกอยู่) จุดยึดคือ brown-800 */
+  --color-brown-50:  #FAF5F2;
+  --color-brown-100: #F1E4DC;
+  --color-brown-200: #E3C9B8;
+  --color-brown-300: #D0A688;
+  --color-brown-400: #B87F5C;
+  --color-brown-500: #9C6644;
+  --color-brown-600: #7C4F35;
+  --color-brown-700: #603D2A;
+  --color-brown-800: #4B2E2B;
+  --color-brown-900: #37201D;
+  --color-brown-950: #241512;
 }
 
 /* ------------------------------------------------------------
@@ -30,15 +44,15 @@
 
   /* Menu item */
   --menu-item-color: #111827;
-  --menu-item-hover-bg: #f8fafc;
-  --menu-item-hover-color: #1e293b;
-  --menu-item-active-bg: #f1f5f9;
-  --menu-item-active-color: #1e293b;
+  --menu-item-hover-bg: #FAF5F2;
+  --menu-item-hover-color: #4B2E2B;
+  --menu-item-active-bg: #F1E4DC;
+  --menu-item-active-color: #4B2E2B;
   --menu-item-font-size: 1rem; /* 16px */
 
   /* Submenu item */
   --submenu-item-color: #111827;
-  --submenu-item-active-color: #1e293b;
+  --submenu-item-active-color: #4B2E2B;
   --submenu-indent: 2.25rem; /* 36px */
 
   /* Navbar */
@@ -48,21 +62,21 @@
 
   /* Breadcrumb */
   --bc-link-color: #94a3b8;
-  --bc-link-hover-color: #475569;
-  --bc-current-color: #1e293b;
+  --bc-link-hover-color: #7C4F35;
+  --bc-current-color: #4B2E2B;
 
   /* Notification dot */
   --notif-dot-color: #ef4444;
 
   /* Avatar */
-  --avatar-bg: #eff6ff;
-  --avatar-color: #1d4ed8;
+  --avatar-bg: #F1E4DC;
+  --avatar-color: #4B2E2B;
 
   /* Submit and cancel buttons */
-  --btn-submit-bg: #1d4ed8;
+  --btn-submit-bg: #4B2E2B;
   --btn-submit-color: #ffffff;
   --btn-cancel-bg: #f1f5f9;
-  --btn-cancel-color: #1e293b;
+  --btn-cancel-color: #4B2E2B;
 
   /* Logout */
   --logout-color: #ef4444;
@@ -96,7 +110,7 @@ body {
   padding: 0;
   font-family: "Sarabun", "Inter", system-ui, -apple-system, sans-serif;
   font-size: 1rem;
-  color: #1e293b;
+  color: #4B2E2B;
   background-color: var(--content-bg);
   -webkit-font-smoothing: antialiased;
 }
@@ -173,7 +187,7 @@ body {
 .sidebar-brand-name {
   font-size: 1rem;
   font-weight: 600;
-  color: #1e293b;
+  color: #4B2E2B;
   line-height: 1.2;
 }
 
@@ -395,7 +409,8 @@ body {
 
 .sidebar-drawer {
   position: fixed;
-  inset-y: 0;
+  top: 0;
+  bottom: 0;
   left: 0;
   z-index: 30;
   width: var(--sidebar-width);
@@ -572,7 +587,7 @@ body {
 .notif-dropdown-title {
   font-size: 1rem;
   font-weight: 500;
-  color: #1e293b;
+  color: #4B2E2B;
 }
 
 .notif-unread-badge {
@@ -609,7 +624,7 @@ body {
 }
 
 .notif-item.unread {
-  background-color: #f0f9ff;
+  background-color: #FAF5F2;
 }
 
 .notif-type-dot {
@@ -632,7 +647,7 @@ body {
 
 .notif-item-message {
   font-size: 1rem;
-  color: #1e293b;
+  color: #4B2E2B;
   line-height: 1.45;
 }
 
@@ -659,13 +674,13 @@ body {
   align-items: center;
   gap: 0.3125rem;
   font-size: 1rem;
-  color: #3b82f6;
+  color: #7C4F35;
   text-decoration: none;
   transition: color var(--transition-fast);
 }
 
 .notif-history-link:hover {
-  color: #1d4ed8;
+  color: #4B2E2B;
 }
 
 .notif-history-link svg {
@@ -691,7 +706,7 @@ body {
 }
 
 .owner-avatar:hover {
-  background-color: #dbeafe;
+  background-color: #E3C9B8;
 }
 
 .navbar-actor-btn {
@@ -722,10 +737,10 @@ body {
    7. Responsive overrides
    ------------------------------------------------------------ */
 @media (max-width: 991px) {
-  /* Sidebar ซ่อนบน mobile — จัดการผ่าน .sidebar-drawer */
-  .sidebar {
-    display: none;
-  }
+  /* หมายเหตุ: ไม่ต้อง display:none .sidebar ตรงนี้ — React ซ่อน sidebar ถาวรบน mobile
+     อยู่แล้วผ่าน {!isMobile && <SidebarWithLogo />} และ .sidebar เป็น class เดียวกับที่ใช้
+     เป็นเนื้อหาข้างใน .sidebar-drawer ด้วย ถ้า display:none ตรงนี้จะทำให้เนื้อหาใน drawer
+     หายไปด้วย (ตัว drawer เลื่อนเข้ามาแต่ข้างในว่างเปล่า) */
 
   /* Breadcrumb: mobile แสดงเฉพาะหน้าปัจจุบัน */
   .breadcrumb-item:not(:last-child) {
@@ -749,7 +764,7 @@ body {
 
 /* ── Page header ── */
 .page-title {
-  @apply text-xl font-medium text-gray-900;
+  @apply text-xl font-medium text-brown-900;
 }
 
 .page-description {
@@ -766,7 +781,7 @@ body {
 }
 
 .stat-card-value {
-  @apply mt-1 text-2xl font-medium text-gray-900;
+  @apply mt-1 text-2xl font-medium text-brown-900;
 }
 
 .stat-card-sub {
@@ -788,7 +803,7 @@ body {
 }
 
 .section-card-title {
-  @apply text-sm font-medium text-gray-900;
+  @apply text-sm font-medium text-brown-900;
 }
 
 .section-card-footer {
@@ -842,7 +857,7 @@ body {
 }
 
 .stock-item-name {
-  @apply text-sm font-medium text-gray-800;
+  @apply text-sm font-medium text-brown-800;
 }
 
 .stock-item-threshold {
@@ -867,7 +882,7 @@ body {
 }
 
 .product-item-name {
-  @apply text-sm text-gray-800;
+  @apply text-sm text-brown-800;
 }
 
 .product-item-revenue {
@@ -892,7 +907,7 @@ body {
 }
 
 .production-item-name {
-  @apply text-sm font-medium text-gray-800;
+  @apply text-sm font-medium text-brown-800;
 }
 
 .production-item-meta {
@@ -916,3 +931,4 @@ body {
 .section-divider {
   @apply my-6 border-t border-gray-100;
 }
+

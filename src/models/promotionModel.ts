@@ -23,6 +23,11 @@ const promotionSchema = new mongoose.Schema({
         type: Boolean,
         default: true,
     },
+    applicable_channels: { //ช่องทางที่ใช้โปรโมชั่นนี้ได้ — แยกหน้าร้าน (instore) กับออนไลน์ (online)
+        type: [String],
+        enum: ["online", "instore"],
+        default: ["online", "instore"],
+    },
     discount_value: { //ค่าของส่วนลด
         type: Number,
         required: true,

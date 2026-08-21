@@ -2,7 +2,7 @@
 
 import { useState, useMemo, useEffect } from "react";
 
-import Table, { DataTableAction } from "@/app/components/table";
+import Table from "@/app/components/table";
 import {
   Button,
   Input,
@@ -16,6 +16,7 @@ import {
   Tooltip,
   message,
   Divider,
+  Space,
 } from "antd";
 import {
   SaveOutlined,
@@ -92,10 +93,7 @@ interface RawApiProduct {
 function mapApiPricingProduct(raw: RawApiProduct, catMap: Map<string, string>): PricingProduct {
   const category = catMap.get(raw.category_id) ?? "ไม่ระบุหมวดหมู่";
   const salePrice = raw.sale_price ?? null;
-  const discount: Discount | null =
-    salePrice !== null && salePrice < raw.product_price
-      ? { type: "percent", value: Math.round(((raw.product_price - salePrice) / raw.product_price) * 100) }
-      : null;
+  const discount = discountFromSalePrice(raw.product_price, salePrice);
   return {
     id: raw._id,
     sku: `SKU-${raw._id.slice(-6).toUpperCase()}`,
@@ -122,11 +120,11 @@ function calcSalePrice(base: number, disc: Discount): number {
   return Math.max(0, base - disc.value);
 }
 
-function discountLabel(base: number, disc: Discount | null): string {
-  if (!disc) return "";
-  if (disc.type === "percent") return `ลด ${disc.value}%`;
-  const pct = Math.round((disc.value / base) * 100);
-  return `ลด ฿${disc.value} (${pct}%)`;
+// ย้อนกลับจากราคาลด (บาท) เป็นส่วนลดแบบ % — ใช้ทั้งตอนโหลดข้อมูลจริงจาก DB และตอนแก้ "ราคาลด" ตรง ๆ
+// ในตาราง เพื่อให้ช่อง "ส่วนลด" แสดงค่าที่สอดคล้องกับราคาลดเสมอ ไม่ว่าจะแก้จากช่องไหนก็ตาม
+function discountFromSalePrice(base: number, salePrice: number | null): Discount | null {
+  if (salePrice === null || base <= 0 || salePrice >= base) return null;
+  return { type: "percent", value: Math.round(((base - salePrice) / base) * 100) };
 }
 
 // --- Stat Card ---
@@ -187,7 +185,7 @@ function DiscountModal({ open, targets, onClose, onSave }: DiscountModalProps) {
           <div className="flex gap-2">
             <Button onClick={() => { form.resetFields(); onClose(); }}>ยกเลิก</Button>
             <Button type="primary" icon={<SaveOutlined />} onClick={handleOk}
-              className="!bg-slate-800 !border-slate-800 hover:!bg-slate-900">
+              className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900">
               บันทึกส่วนลด
             </Button>
           </div>
@@ -238,6 +236,47 @@ function PriceCell({ value, onChange, highlight }: { value: number | null; onCha
       formatter={(v) => `${v}`.replace(/\B(?=(\d{3})+(?!\d))/g, ",")}
       parser={(v) => v?.replace(/,/g, "") as unknown as number}
     />
+  );
+}
+
+// --- Discount Cell (Inline editable) ---
+// เลือกประเภท % หรือ บาท ได้ในช่องเดียวกันเลย ไม่ต้องเปิด modal — เปลี่ยนค่าปุ๊บคำนวณราคาลดให้ทันที
+// และรวมอยู่ในแถวที่ "แก้ไขแล้ว" เหมือนช่องราคาอื่น ๆ กด "บันทึกทั้งหมด" ทีเดียวจบ
+
+function DiscountCell({
+  discount, highlight, onChange,
+}: {
+  discount: Discount | null;
+  highlight?: boolean;
+  onChange: (disc: Discount | null) => void;
+}) {
+  const type = discount?.type ?? "percent";
+  return (
+    <Space.Compact className={highlight ? "[&_.ant-select-selector]:!border-blue-400 [&_.ant-input-number]:!border-blue-400" : ""}>
+      <Select
+        value={type}
+        size="small"
+        className="!w-[60px]"
+        popupMatchSelectWidth={false}
+        onChange={(nextType: DiscountType) => {
+          if (discount) onChange({ ...discount, type: nextType });
+          else onChange(null); // ยังไม่มีมูลค่า — แค่เปลี่ยนประเภทเฉย ๆ ไม่ต้องสร้างส่วนลดเปล่า
+        }}
+        options={[
+          { value: "percent", label: "%" },
+          { value: "baht",    label: "฿" },
+        ]}
+      />
+      <InputNumber
+        size="small"
+        min={0}
+        max={type === "percent" ? 100 : undefined}
+        value={discount?.value ?? null}
+        placeholder="ไม่มี"
+        className={`!w-16 ${highlight ? "!bg-blue-50" : ""}`}
+        onChange={(v) => onChange(v ? { type, value: v } : null)}
+      />
+    </Space.Compact>
   );
 }
 
@@ -300,10 +339,27 @@ export default function ProductPricingPage() {
 
   // --- Handlers ---
 
+  // ราคาปกติ/ราคาลด/ส่วนลด (%,บาท) ทั้ง 3 ช่องผูกกันไว้ ให้แก้จากช่องไหนก็ได้แล้วอีก 2 ช่องตามให้เอง
   const updatePrice = (id: string, field: "basePrice" | "salePrice", value: number | null) => {
-    setProducts((prev) => prev.map((p) =>
-      p.id !== id ? p : { ...p, [field]: value, isDirty: true }
-    ));
+    setProducts((prev) => prev.map((p) => {
+      if (p.id !== id) return p;
+      if (field === "salePrice") {
+        // แก้ราคาลดตรง ๆ — ย้อนคำนวณกลับเป็น % ให้ช่องส่วนลดโชว์ค่าที่สอดคล้องกันเสมอ
+        return { ...p, salePrice: value, discount: discountFromSalePrice(p.basePrice, value), isDirty: true };
+      }
+      // แก้ราคาปกติ — ถ้ามีส่วนลดตั้งไว้อยู่แล้ว คำนวณราคาลดใหม่ตามส่วนลดเดิม ไม่ให้ราคาลดค้างผิด
+      const basePrice = value ?? 0;
+      const salePrice = p.discount ? calcSalePrice(basePrice, p.discount) : p.salePrice;
+      return { ...p, basePrice, salePrice, isDirty: true };
+    }));
+  };
+
+  const updateDiscount = (id: string, disc: Discount | null) => {
+    setProducts((prev) => prev.map((p) => {
+      if (p.id !== id) return p;
+      const salePrice = disc ? calcSalePrice(p.basePrice, disc) : null;
+      return { ...p, discount: disc, salePrice, isDirty: true };
+    }));
   };
 
   const toggleVisible = (id: string) => {
@@ -366,7 +422,7 @@ export default function ProductPricingPage() {
             {r.emoji}
           </div>
           <div>
-            <p className="text-xs font-medium text-slate-800 flex items-center gap-1.5">
+            <p className="text-xs font-medium text-brown-800 flex items-center gap-1.5">
               {r.name}
               {r.isDirty && <span className="w-1.5 h-1.5 rounded-full bg-blue-500 inline-block" title="มีการเปลี่ยนแปลง" />}
             </p>
@@ -419,16 +475,13 @@ export default function ProductPricingPage() {
     {
       title: "ส่วนลด",
       key: "discount",
-      render: (_: unknown, r: PricingProduct) => {
-        if (!r.discount) return <Tag className="!text-xs !py-0 !leading-5" color="default">ไม่มี</Tag>;
-        return (
-          <Tooltip title={r.discount.note}>
-            <Tag color="success" className="!text-xs !py-0 !leading-5">
-              {discountLabel(r.basePrice, r.discount)}
-            </Tag>
-          </Tooltip>
-        );
-      },
+      render: (_: unknown, r: PricingProduct) => (
+        <DiscountCell
+          discount={r.discount}
+          highlight={r.isDirty && r.discount !== null}
+          onChange={(disc) => updateDiscount(r.id, disc)}
+        />
+      ),
     },
     {
       title: "แสดงสินค้า",
@@ -438,25 +491,14 @@ export default function ProductPricingPage() {
           size="small"
           checked={r.isVisible}
           onChange={() => toggleVisible(r.id)}
-          className={r.isVisible ? "!bg-slate-800" : ""}
+          className={r.isVisible ? "!bg-brown-800" : ""}
           aria-label={`Toggle visibility for ${r.name}`}
         />
       ),
     },
   ];
 
-  // --- Row actions ---
-
-  const rowActions: DataTableAction<PricingProduct>[] = [
-    {
-      key: "discount",
-      icon: <TagOutlined />,
-      tooltip: "ตั้งส่วนลด",
-      onClick: (r) => openDiscModal([r.id]),
-    },
-  ];
-
-  // --- Discount modal targets ---
+  // --- Discount modal targets --- (ใช้เฉพาะตอนเลือกหลายรายการพร้อมกัน — แก้เดี่ยวใช้ช่อง "ส่วนลด" ในตารางได้เลย)
 
   const discTargets = products.filter((p) => discTargetIds.includes(p.id));
 
@@ -467,9 +509,9 @@ export default function ProductPricingPage() {
       {/* ===== Product Pricing Content ===== */}
 
       {/* Header */}
-      <div className="mb-6 flex items-center justify-between rounded-xl border border-gray-100 bg-white p-6 shadow-sm">
+      <div className="flex items-start justify-between mb-5">
         <div>
-          <h1 className="text-base font-semibold text-slate-800">ตั้งราคาสินค้า</h1>
+          <h1 className="text-base font-semibold text-brown-800">ตั้งราคาสินค้า</h1>
           <p className="text-xs text-slate-400 mt-0.5">แก้ไขราคาและส่วนลดของสินค้าแต่ละรายการ</p>
         </div>
         <div className="flex gap-2 flex-shrink-0">
@@ -488,7 +530,7 @@ export default function ProductPricingPage() {
               icon={<SaveOutlined />}
               disabled={dirtyCount === 0}
               onClick={saveAll}
-              className="!bg-slate-800 !border-slate-800 hover:!bg-slate-900 !text-xs !h-8"
+              className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs !h-8"
             >
               บันทึกทั้งหมด {dirtyCount > 0 && `(${dirtyCount})`}
             </Button>
@@ -511,7 +553,6 @@ export default function ProductPricingPage() {
         loading={loading}
         searchFields={["name", "sku"]}
         searchPlaceholder="ค้นหาชื่อสินค้า, SKU..."
-        rowActions={rowActions}
         selectable
         onSelectionChange={(keys) => setSelectedIds(keys as string[])}
         scrollX={860}

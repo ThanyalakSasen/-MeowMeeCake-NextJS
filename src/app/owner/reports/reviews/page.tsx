@@ -161,7 +161,7 @@ export default function ReviewsReportPage() {
       {contextHolder}
 
       <div className="mb-5">
-        <h1 className="text-base font-semibold text-slate-800">ความคิดเห็นลูกค้า</h1>
+        <h1 className="text-base font-semibold text-brown-800">ความคิดเห็นลูกค้า</h1>
         <p className="text-xs text-slate-400 mt-0.5">รีวิวจากลูกค้าที่ซื้อสินค้าจริง ทั้งหมด {totalCount} รายการ</p>
       </div>
 
@@ -215,7 +215,7 @@ export default function ReviewsReportPage() {
               <div className="flex items-start justify-between gap-3">
                 <div className="min-w-0">
                   <div className="flex items-center gap-2 flex-wrap">
-                    <p className="text-xs font-semibold text-slate-800">{r.userName}</p>
+                    <p className="text-xs font-semibold text-brown-800">{r.userName}</p>
                     <span className="text-xs text-slate-300">·</span>
                     <p className="text-xs text-slate-500">{r.productName}</p>
                   </div>
@@ -231,7 +231,7 @@ export default function ReviewsReportPage() {
                     size="small"
                     checked={r.isVisible}
                     onChange={() => toggleVisible(r)}
-                    className={r.isVisible ? "!bg-slate-800" : ""}
+                    className={r.isVisible ? "!bg-brown-800" : ""}
                     aria-label={`แสดง/ซ่อนรีวิวของ ${r.userName}`}
                   />
                   <Popconfirm

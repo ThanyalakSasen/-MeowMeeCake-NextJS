@@ -21,6 +21,31 @@ function serialize<T>(doc: T): unknown {
   return JSON.parse(JSON.stringify(doc));
 }
 
+// ─────────────────────────────────────────────────────────────
+// NextRequest รุ่นนี้ไม่มี .ip ให้ใช้แล้ว (ถูกตัดออกไปจาก Next.js เอง) — ต้องอ่าน
+// IP ผู้ใช้จริงจาก header ที่ reverse proxy/CDN หน้าเซิร์ฟเวอร์ใส่มาให้แทน
+// ลำดับที่เช็ค: Cloudflare > มาตรฐานทั่วไป (Vercel/Nginx) > x-real-ip
+// หมายเหตุ: ถ้ารันแบบ `next dev`/`next start` ตรงๆ โดยไม่มี proxy คั่นกลาง (เช่นเปิดจาก
+// localhost ตรงๆ) จะไม่มี header พวกนี้ส่งมาเลย ทำให้ยังคงเป็นค่าว่างอยู่ — เป็นเรื่องปกติ
+// ไม่ใช่บั๊ก เพราะไม่มี IP ภายนอกที่แท้จริงให้บันทึกในสถานการณ์นั้น
+// ─────────────────────────────────────────────────────────────
+function getClientIp(req: NextRequest): string | null {
+  const cfIp = req.headers.get("cf-connecting-ip");
+  if (cfIp) return cfIp.trim();
+
+  // x-forwarded-for อาจมีหลาย IP คั่นด้วยจุลภาค (client, proxy1, proxy2, ...) — เอาตัวแรกสุด
+  const xff = req.headers.get("x-forwarded-for");
+  if (xff) {
+    const first = xff.split(",")[0]?.trim();
+    if (first) return first;
+  }
+
+  const realIp = req.headers.get("x-real-ip");
+  if (realIp) return realIp.trim();
+
+  return null;
+}
+
 async function logAudit(
   req: NextRequest,
   modelName: string,
@@ -39,6 +64,7 @@ async function logAudit(
       action_type: actionType,
       entity: modelName,
       entity_id: entityId,
+      ip_address: getClientIp(req),
       before: before ?? undefined,
       after: after ?? undefined,
     });
