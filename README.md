@@ -34,3 +34,13 @@ You can check out [the Next.js GitHub repository](https://github.com/vercel/next
 The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
 
 Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+
+
+React install package
+    1. npm i @heroicons/react
+    2. npm install @material-tailwind/react
+    3. npm install lucide-react
+    4. npm install antd
+    5. npm install recharts
+    6. npm install mongoose
+    7. npm install sweetalert2

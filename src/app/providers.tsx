@@ -1,0 +1,33 @@
+"use client";
+
+import { App, ConfigProvider } from "antd";
+import type { ThemeConfig } from "antd";
+
+// antd render ฟอนต์ของ Table/Select/Input/Button/Tag ฯลฯ ด้วย design token
+// ของตัวเอง (ไม่ผ่านคลาส Tailwind text-*) ค่า default ของ antd คือ 14px/12px
+// ซึ่งหลุดช่วง 14–22px ที่กำหนดไว้ใน src/app/globals.css (@theme)
+// ตั้ง token ที่นี่ครั้งเดียวเพื่อให้ทุกคอมโพเนนต์ antd ทั้งแอปอยู่ในช่วงเดียวกัน
+const theme: ThemeConfig = {
+  token: {
+    fontSize: 14, // ฐาน (ตรงกับ text-xs) — ทดลองลดจาก 16px
+    fontSizeSM: 14, // เดิม 12px → ยกขึ้นเป็นขั้นต่ำ 14px
+    fontSizeLG: 16,
+    fontSizeXL: 18,
+    fontSizeIcon: 14, // เดิม 12px → ไอคอนเล็ก เช่น ปุ่มปิด/ลูกศร select
+    fontSizeHeading1: 22, // เพดานสูงสุดของทั้งโปรเจกต์
+    fontSizeHeading2: 20,
+    fontSizeHeading3: 18,
+    fontSizeHeading4: 16,
+    fontSizeHeading5: 14,
+  },
+};
+
+export default function Providers({ children }: { children: React.ReactNode }) {
+  return (
+    <ConfigProvider theme={theme}>
+      {/* <App> ทำให้ message.success()/Modal.confirm() แบบ static ที่ใช้อยู่ทั่วโปรเจกต์
+          รับ theme เดียวกันนี้ไปด้วย (ไม่งั้น toast จะ render นอก context) */}
+      <App>{children}</App>
+    </ConfigProvider>
+  );
+}
