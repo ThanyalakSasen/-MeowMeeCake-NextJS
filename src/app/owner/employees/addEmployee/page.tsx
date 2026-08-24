@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import { useRouter } from "next/navigation";
-import { message } from "antd";
+import { alert } from "@/lib/alert";
 import { useStaffRoles } from "../useStaffRoles";
 
 // --- Types ---
@@ -197,7 +197,6 @@ function ToggleRow({
 export default function AddEmployeePage() {
   const router = useRouter();
   const { roles, rolesLoading, rolesError } = useStaffRoles();
-  const [messageApi, contextHolder] = message.useMessage();
 
   const [form, setForm] = useState<AddEmployeeForm>(INITIAL_FORM);
   const [avatarPreview, setAvatarPreview] = useState<string | null>(null);
@@ -225,7 +224,7 @@ export default function AddEmployeePage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.user_fullname || !form.email || !form.role_id) {
-      messageApi.error("กรุณากรอกชื่อ-นามสกุล, อีเมล และเลือกตำแหน่งให้ครบ");
+      alert.error("กรุณากรอกชื่อ-นามสกุล, อีเมล และเลือกตำแหน่งให้ครบ");
       return;
     }
 
@@ -258,10 +257,10 @@ export default function AddEmployeePage() {
       const json = await res.json();
       if (!res.ok) throw new Error(json.message ?? "บันทึกไม่สำเร็จ");
 
-      messageApi.success(`เพิ่มพนักงาน "${form.user_fullname}" เรียบร้อยแล้ว`);
+      alert.success(`เพิ่มพนักงาน "${form.user_fullname}" เรียบร้อยแล้ว`);
       router.push("/owner/employees");
     } catch (err) {
-      messageApi.error(err instanceof Error ? err.message : "เกิดข้อผิดพลาด กรุณาลองใหม่");
+      alert.error(err instanceof Error ? err.message : "เกิดข้อผิดพลาด กรุณาลองใหม่");
     } finally {
       setSubmitting(false);
     }
@@ -272,7 +271,6 @@ export default function AddEmployeePage() {
 
   return (
     <>
-      {contextHolder}
       {/* ===== Add Employee Content ===== */}
 
       {/* Page header */}

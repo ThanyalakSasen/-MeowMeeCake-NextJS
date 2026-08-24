@@ -182,7 +182,9 @@ export default function OwnerLayout({
 
   // ปิด sidebar เมื่อเปลี่ยน route (mobile)
   useEffect(() => {
-    if (isMobile) setSidebarOpen(false);
+    if (!isMobile) return;
+    const closeSidebar = window.setTimeout(() => setSidebarOpen(false), 0);
+    return () => window.clearTimeout(closeSidebar);
   }, [pathname, isMobile]);
 
   return (

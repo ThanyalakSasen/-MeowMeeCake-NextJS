@@ -28,8 +28,18 @@ const ingredientTransactionSchema = new mongoose.Schema(
       default: "",
     },
     po_ref: {
-      // อ้างอิงใบสั่งซื้อ (ถ้ามี) — ยังไม่มี PurchaseOrder model แยก จึงเก็บเป็นเลขที่อ้างอิงแบบข้อความไปก่อน
+      // อ้างอิงใบสั่งซื้อ/ล็อต-แบทช์ (ถ้ามี) — ยังไม่มี PurchaseOrder model แยก จึงเก็บเป็นเลขที่อ้างอิงแบบข้อความไปก่อน
       type: String,
+      default: null,
+    },
+    transaction_date: {
+      // วันที่เบิกใช้/รับเข้า/ปรับสต็อกจริง — แยกจาก created_at (เวลาที่บันทึกรายการ) เผื่อย้อนหลังบันทึกทีหลัง
+      type: Date,
+      default: null,
+    },
+    expiry_date: {
+      // วันหมดอายุของล็อต/แบทช์ที่รับเข้า — ใช้กับรายการ type "receive" เป็นหลัก
+      type: Date,
       default: null,
     },
     performed_by: {

@@ -97,6 +97,12 @@ export interface CrudOptions {
   /** field ที่ไม่ต้องการให้ getAll/getById ส่งกลับไป เช่น password, token ต่างๆ (ไม่กระทบ create/update) */
   excludeFields?: string[];
   /**
+   * field ที่หนัก (เช่นรูปภาพ base64) ที่ getAll (list) ไม่ต้องส่งกลับมาเป็นค่าเริ่มต้น — ช่วยให้หน้าที่ต้อง
+   * fetch รายการจำนวนมาก (แต่ไม่ได้ใช้ field นี้ทันที) โหลดเร็วขึ้นมาก โดยไม่กระทบ getById ซึ่งยังคืนค่าเต็ม
+   * หน้าที่ต้องใช้ field นี้จริง ๆ ใน list ขอคืนกลับมาได้ผ่าน query ?include=<field>
+   */
+  listOnlyExcludeFields?: string[];
+  /**
    * ฟิลด์ (string) ที่ห้ามซ้ำกัน — เทียบแบบไม่สนตัวพิมพ์เล็ก/ใหญ่ กับ record ที่ยัง active เท่านั้น
    * ถ้าซ้ำ create/update จะตอบ 409 พร้อมข้อความที่กำหนด (ไม่ทำให้ operation อื่น ๆ พัง)
    */
@@ -119,6 +125,7 @@ export function createCrudController<T>(
   const sortField = options.sortField ?? "created_at";
   const defaultLimit = options.defaultLimit ?? 50;
   const excludeProjection = (options.excludeFields ?? []).map((f) => `-${f}`).join(" ");
+  const listOnlyExcludeFields = options.listOnlyExcludeFields ?? [];
   const uniqueFields = options.uniqueFields ?? [];
 
   const activeFilter = (): QueryFilter<T> =>
@@ -148,10 +155,19 @@ export function createCrudController<T>(
         const page  = Math.max(1, Number(searchParams.get("page")) || 1);
         const limit = Math.max(1, Math.min(200, Number(searchParams.get("limit")) || defaultLimit));
 
+        // ฟิลด์ที่ระบุผ่าน ?include= จะไม่ถูกตัดออกแม้จะอยู่ใน listOnlyExcludeFields
+        const includeParam = new Set(
+          (searchParams.get("include") ?? "").split(",").map((s) => s.trim()).filter(Boolean)
+        );
+        const listExcludeProjection = [...(options.excludeFields ?? []), ...listOnlyExcludeFields]
+          .filter((f) => !includeParam.has(f))
+          .map((f) => `-${f}`)
+          .join(" ");
+
         const [data, total] = await Promise.all([
           model
             .find(activeFilter())
-            .select(excludeProjection)
+            .select(listExcludeProjection)
             .sort({ [sortField]: -1 })
             .skip((page - 1) * limit)
             .limit(limit)

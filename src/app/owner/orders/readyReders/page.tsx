@@ -4,9 +4,10 @@ import { useState } from "react";
 
 import Table, { DataTableAction } from "@/app/components/table"
 import OrderStatusStats from "@/app/components/OrderStatusStats"
-import { Button, Drawer, Steps, Divider, Tag, Tooltip, Popconfirm, message } from "antd";
+import { Button, Drawer, Steps, Divider, Tag, Tooltip, Popconfirm } from "antd";
 import { DownloadOutlined, EyeOutlined, CloseOutlined, RightOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
+import { alert } from "@/lib/alert";
 import type { ColumnsType } from "antd/es/table";
 import {
   Order,
@@ -114,7 +115,6 @@ export default function OrderReadyPage() {
   const [statusFilter, setStatusFilter] = useState<OrderStatus | "all">("all");
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [messageApi, contextHolder] = message.useMessage();
 
   const readyOrders = orders.filter((o) => o.type === "ready");
   const filtered = readyOrders.filter((o) => statusFilter === "all" || o.status === statusFilter);
@@ -123,18 +123,18 @@ export default function OrderReadyPage() {
     const next = getNextStatus(order);
     if (!next) return;
     setOrders((prev) => prev.map((o) => o.id === order.id ? { ...o, status: next } : o));
-    messageApi.success(`อัปเดตสถานะ ${order.orderNo} เป็น "${STATUS_CONFIG[next].label}" แล้ว`);
+    alert.success(`อัปเดตสถานะ ${order.orderNo} เป็น "${STATUS_CONFIG[next].label}" แล้ว`);
   };
 
   const handleCancel = (order: Order) => {
     setOrders((prev) => prev.map((o) => o.id === order.id ? { ...o, status: "cancelled" } : o));
-    messageApi.success(`ยกเลิกออเดอร์ ${order.orderNo} แล้ว`);
+    alert.success(`ยกเลิกออเดอร์ ${order.orderNo} แล้ว`);
   };
 
   // --- Export ออเดอร์ (CSV) ตามตัวกรองสถานะที่แสดงอยู่บนหน้าจอ ---
   const handleExport = () => {
     if (filtered.length === 0) {
-      messageApi.info("ไม่มีออเดอร์ให้ Export ในตัวกรองนี้");
+      alert.info("ไม่มีออเดอร์ให้ Export ในตัวกรองนี้");
       return;
     }
     const headers = ["เลขออเดอร์", "วันที่สั่ง", "ลูกค้า", "เบอร์โทร", "รายการสินค้า", "ยอดรวม", "สถานะ", "สถานะการชำระเงิน", "วันที่จัดส่ง"];
@@ -150,7 +150,7 @@ export default function OrderReadyPage() {
       forceText(dayjs(o.dueDate).format("DD/MM/YYYY")),
     ]);
     exportToCsv(`คำสั่งซื้อพร้อมขาย_${dayjs().format("YYYYMMDD")}`, headers, rows);
-    messageApi.success(`Export คำสั่งซื้อ ${filtered.length} รายการเรียบร้อยแล้ว`);
+    alert.success(`Export คำสั่งซื้อ ${filtered.length} รายการเรียบร้อยแล้ว`);
   };
 
   // --- Columns สำหรับ DataTable ---
@@ -254,7 +254,6 @@ export default function OrderReadyPage() {
 
   return (
     <>
-      {contextHolder}
 
       {/* ===== Order Ready Content ===== */}
 

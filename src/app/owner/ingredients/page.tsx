@@ -14,8 +14,8 @@ import {
   Popconfirm,
   Progress,
   Divider,
-  message,
 } from "antd";
+import { alert } from "@/lib/alert";
 import {
   PlusOutlined,
   EditOutlined,
@@ -271,7 +271,6 @@ export default function IngredientManagePage() {
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [formOpen, setFormOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Ingredient | null>(null);
-  const [messageApi, contextHolder] = message.useMessage();
 
   useEffect(() => {
     let cancelled = false;
@@ -296,7 +295,7 @@ export default function IngredientManagePage() {
         setUnits(unitJson.data.map((u: { _id: string; unit_name: string; usage_context?: string[] }) => ({ id: u._id, name: u.unit_name, usageContext: u.usage_context ?? [] })));
         setIngredients(ingJson.data.map((r: RawIngredient) => mapApiIngredient(r, catMap, unitMap)));
       } catch (e) {
-        if (!cancelled) messageApi.error(e instanceof Error ? e.message : "เกิดข้อผิดพลาด");
+        if (!cancelled) alert.error(e instanceof Error ? e.message : "เกิดข้อผิดพลาด");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -337,7 +336,7 @@ export default function IngredientManagePage() {
     const categoryId = categories.find((c) => c.name === values.category)?.id;
     const unitId = units.find((u) => u.name === values.unit)?.id;
     if (!categoryId || !unitId) {
-      messageApi.error("ไม่พบหมวดหมู่หรือหน่วยที่เลือก");
+      alert.error("ไม่พบหมวดหมู่หรือหน่วยที่เลือก");
       return;
     }
     const payload = {
@@ -366,9 +365,9 @@ export default function IngredientManagePage() {
       setIngredients((prev) =>
         editTarget ? prev.map((i) => (i.id === editTarget.id ? saved : i)) : [saved, ...prev]
       );
-      messageApi.success(editTarget ? "แก้ไขเรียบร้อยแล้ว" : "เพิ่มวัตถุดิบเรียบร้อยแล้ว");
+      alert.success(editTarget ? "แก้ไขเรียบร้อยแล้ว" : "เพิ่มวัตถุดิบเรียบร้อยแล้ว");
     } catch {
-      messageApi.error("บันทึกไม่สำเร็จ");
+      alert.error("บันทึกไม่สำเร็จ");
     }
     setFormOpen(false);
   };
@@ -379,10 +378,10 @@ export default function IngredientManagePage() {
     try {
       const res = await fetch(`/api/ingredients/${id}`, { method: "DELETE" });
       if (!res.ok) throw new Error();
-      messageApi.success("ลบวัตถุดิบเรียบร้อยแล้ว");
+      alert.success("ลบวัตถุดิบเรียบร้อยแล้ว");
     } catch {
       setIngredients(prev);
-      messageApi.error("ลบวัตถุดิบไม่สำเร็จ");
+      alert.error("ลบวัตถุดิบไม่สำเร็จ");
     }
   };
 
@@ -521,7 +520,6 @@ export default function IngredientManagePage() {
 
   return (
     <>
-      {contextHolder}
       {/* ===== Ingredient Manage Content ===== */}
       <div className="flex items-start justify-between mb-5">
         <div>

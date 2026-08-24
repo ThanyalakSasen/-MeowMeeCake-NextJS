@@ -12,8 +12,8 @@ import {
   Divider,
   DatePicker,
   Button,
-  message,
 } from "antd";
+import { alert } from "@/lib/alert";
 import type { ColumnsType } from "antd/es/table";
 import {
   PlusCircleOutlined,
@@ -215,7 +215,6 @@ export default function UserLogPage() {
   const [dateRange, setDateRange] = useState<[dayjs.Dayjs, dayjs.Dayjs] | null>(null);
   const [selectedLog, setSelectedLog] = useState<EmployeeLog | null>(null);
   const [drawerOpen, setDrawerOpen] = useState(false);
-  const [messageApi, contextHolder] = message.useMessage();
 
   useEffect(() => {
     let cancelled = false;
@@ -280,7 +279,7 @@ export default function UserLogPage() {
   // --- Export บันทึกการทำงาน (CSV) ตามตัวกรองที่แสดงอยู่บนหน้าจอ ---
   const handleExport = () => {
     if (filtered.length === 0) {
-      messageApi.info("ไม่มีข้อมูลให้ Export ในตัวกรองนี้");
+      alert.info("ไม่มีข้อมูลให้ Export ในตัวกรองนี้");
       return;
     }
     const headers = ["วันที่-เวลา", "พนักงาน", "ตำแหน่ง", "ประเภท", "การกระทำ", "ประเภทข้อมูล", "รหัสอ้างอิง", "IP Address", "รายละเอียดการเปลี่ยนแปลง"];
@@ -298,7 +297,7 @@ export default function UserLogPage() {
         .join("; "),
     ]);
     exportToCsv(`บันทึกการทำงานพนักงาน_${dayjs().format("YYYYMMDD")}`, headers, rows);
-    messageApi.success(`Export บันทึกการทำงาน ${filtered.length} รายการเรียบร้อยแล้ว`);
+    alert.success(`Export บันทึกการทำงาน ${filtered.length} รายการเรียบร้อยแล้ว`);
   };
 
   const columns: ColumnsType<EmployeeLog> = [
@@ -365,7 +364,6 @@ export default function UserLogPage() {
 
   return (
     <>
-      {contextHolder}
       {/* ===== Employee Log Content ===== */}
 
       {/* Header */}

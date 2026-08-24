@@ -3,7 +3,8 @@
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { Plus, Trash2, Pencil } from "lucide-react";
-import { AutoComplete, Table, Tag, Space, Flex, Input, Select, Popconfirm, Spin, Alert, message } from "antd";
+import { AutoComplete, Table, Tag, Space, Flex, Input, Select, Popconfirm, Spin, Alert } from "antd";
+import { alert } from "@/lib/alert";
 
 import type { TableProps } from "antd";
 import { useStaffRoles } from "./useStaffRoles";
@@ -57,7 +58,6 @@ const getEmployeeStats = (employees: EmployeeData[]) => [
 
 export default function EmployeesPage() {
   const { roles, rolesLoading, rolesError } = useStaffRoles();
-  const [messageApi, contextHolder] = message.useMessage();
 
   const [users, setUsers] = useState<ApiUser[]>([]);
   const [usersLoading, setUsersLoading] = useState(true);
@@ -108,10 +108,10 @@ export default function EmployeesPage() {
       const res = await fetch(`/api/users/${id}`, { method: "DELETE" });
       const json = await res.json();
       if (!res.ok) throw new Error(json.message ?? "ลบไม่สำเร็จ");
-      messageApi.success(`ลบพนักงาน "${name}" เรียบร้อยแล้ว`);
+      alert.success(`ลบพนักงาน "${name}" เรียบร้อยแล้ว`);
       fetchUsers();
     } catch (err) {
-      messageApi.error(err instanceof Error ? err.message : "เกิดข้อผิดพลาด กรุณาลองใหม่");
+      alert.error(err instanceof Error ? err.message : "เกิดข้อผิดพลาด กรุณาลองใหม่");
     }
   };
 
@@ -225,7 +225,6 @@ export default function EmployeesPage() {
 
   return (
     <>
-      {contextHolder}
 
       {/* Header */}
       <div className="flex items-start justify-between mb-5">

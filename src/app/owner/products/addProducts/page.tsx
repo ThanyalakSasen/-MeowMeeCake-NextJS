@@ -2,7 +2,7 @@
 
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
-import { message } from "antd";
+import { alert } from "@/lib/alert";
 import {
   ProductFormFields,
   ProductForm, EMPTY_PRODUCT_FORM, OptionItem,
@@ -18,7 +18,6 @@ export default function AddProductPage() {
   const [loadingOptions, setLoadingOptions] = useState(true);
   const [submitting, setSubmitting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [messageApi, contextHolder] = message.useMessage();
 
   useEffect(() => {
     let cancelled = false;
@@ -28,7 +27,7 @@ export default function AddProductPage() {
         const { categories, units } = await fetchCategoriesAndUnits();
         if (!cancelled) { setCategories(categories); setUnits(units); }
       } catch {
-        if (!cancelled) messageApi.error("โหลดหมวดหมู่/หน่วยนับไม่สำเร็จ");
+        if (!cancelled) alert.error("โหลดหมวดหมู่/หน่วยนับไม่สำเร็จ");
       } finally {
         if (!cancelled) setLoadingOptions(false);
       }
@@ -57,7 +56,7 @@ export default function AddProductPage() {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!form.product_name_th || !form.product_name_eng || !form.category_id || !form.unit_id || !form.product_price) {
-      messageApi.error("กรุณากรอกข้อมูลที่จำเป็นให้ครบ (มีเครื่องหมาย *)");
+      alert.error("กรุณากรอกข้อมูลที่จำเป็นให้ครบ (มีเครื่องหมาย *)");
       return;
     }
     setSubmitting(true);
@@ -71,7 +70,7 @@ export default function AddProductPage() {
         await showProductSaveError(res);
         return;
       }
-      messageApi.success("บันทึกสินค้าเรียบร้อยแล้ว");
+      alert.success("บันทึกสินค้าเรียบร้อยแล้ว");
       router.push("/owner/products");
     } catch {
       await showProductSaveError(null);
@@ -82,7 +81,6 @@ export default function AddProductPage() {
 
   return (
     <>
-      {contextHolder}
       {/* ===== Add Product Content ===== */}
 
       {/* Page header */}

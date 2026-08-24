@@ -4,8 +4,9 @@ import { useState, useMemo, useEffect } from "react";
 import DataTable, { DataTableAction } from "@/app/components/table";
 import {
   Button, Modal, Form, Input, InputNumber, Select,
-  Tag, Progress, Divider, message, Empty,
+  Tag, Progress, Divider, Empty,
 } from "antd";
+import { alert } from "@/lib/alert";
 import { DownloadOutlined, PlusOutlined, SaveOutlined, EyeOutlined } from "@ant-design/icons";
 import type { ColumnsType } from "antd/es/table";
 import dayjs from "dayjs";
@@ -207,7 +208,6 @@ export default function IngredientHistoryPage() {
   const [typeFilter, setTypeFilter]       = useState<TransactionType | "all">("all");
   const [ingredientFilter, setIngredientFilter] = useState("all");
   const [logOpen, setLogOpen]   = useState(false);
-  const [messageApi, contextHolder] = message.useMessage();
 
   useEffect(() => {
     let cancelled = false;
@@ -241,7 +241,7 @@ export default function IngredientHistoryPage() {
         setStaff(usersJson.data.map((u: { _id: string; email?: string }) => ({ id: u._id, label: u.email ?? "(ไม่ทราบชื่อ)" })));
         setTransactions(txnJson.data.map((t: RawApiTransaction) => mapApiTransaction(t, ingMap, userLabelMap)));
       } catch {
-        if (!cancelled) messageApi.error("โหลดข้อมูลประวัติวัตถุดิบไม่สำเร็จ");
+        if (!cancelled) alert.error("โหลดข้อมูลประวัติวัตถุดิบไม่สำเร็จ");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -313,16 +313,16 @@ export default function IngredientHistoryPage() {
       });
       setIngredients((prev) => prev.map((i) => (i.id === ing.id ? { ...i, currentQty: newStock } : i)));
 
-      messageApi.success("บันทึกรายการเรียบร้อยแล้ว");
+      alert.success("บันทึกรายการเรียบร้อยแล้ว");
     } catch {
-      messageApi.error("บันทึกรายการไม่สำเร็จ");
+      alert.error("บันทึกรายการไม่สำเร็จ");
     }
   };
 
   // --- Export ประวัติการเบิกใช้ (CSV) ตามตัวกรองที่แสดงอยู่บนหน้าจอ ---
   const handleExport = () => {
     if (filtered.length === 0) {
-      messageApi.info("ไม่มีข้อมูลให้ Export ในตัวกรองนี้");
+      alert.info("ไม่มีข้อมูลให้ Export ในตัวกรองนี้");
       return;
     }
     const headers = ["วันที่", "เวลา", "วัตถุดิบ", "ประเภท", "จำนวน", "หน่วย", "อ้างอิง (PO)", "ผู้ดำเนินการ", "หมายเหตุ"];
@@ -341,7 +341,7 @@ export default function IngredientHistoryPage() {
       ];
     });
     exportToCsv(`ประวัติการเบิกใช้วัตถุดิบ_${selectedMonth}`, headers, rows);
-    messageApi.success(`Export ประวัติการเบิกใช้ ${filtered.length} รายการเรียบร้อยแล้ว`);
+    alert.success(`Export ประวัติการเบิกใช้ ${filtered.length} รายการเรียบร้อยแล้ว`);
   };
 
   // Table columns
@@ -382,12 +382,11 @@ export default function IngredientHistoryPage() {
   ];
 
   const rowActions: DataTableAction<StockTransaction>[] = [
-    { key: "view", icon: <EyeOutlined />, tooltip: "ดูรายละเอียด", onClick: (r) => messageApi.info(`${r.ingredientName} · ${TRANSACTION_CONFIG[r.type].label} ${r.qty} ${r.unit}`) },
+    { key: "view", icon: <EyeOutlined />, tooltip: "ดูรายละเอียด", onClick: (r) => alert.info(`${r.ingredientName} · ${TRANSACTION_CONFIG[r.type].label} ${r.qty} ${r.unit}`) },
   ];
 
   return (
     <>
-      {contextHolder}
       {/* ===== History Content ===== */}
       <div className="flex items-start justify-between mb-5">
         <div><h1 className="text-base font-semibold text-brown-800">ประวัติการเบิกใช้</h1><p className="text-xs text-slate-400 mt-0.5">บันทึกการเบิก-รับ-ปรับปริมาณวัตถุดิบ</p></div>
@@ -429,7 +428,7 @@ export default function IngredientHistoryPage() {
               <div key={day}>
                 <MonthSep label={dayjs(day).format("D MMMM YYYY")} />
                 {txs.map((tx) => (
-                  <HistoryItem key={tx.id} tx={tx} onClick={() => messageApi.info(`${tx.ingredientName}: ${TRANSACTION_CONFIG[tx.type].label} ${tx.qty} ${tx.unit}`)} />
+                  <HistoryItem key={tx.id} tx={tx} onClick={() => alert.info(`${tx.ingredientName}: ${TRANSACTION_CONFIG[tx.type].label} ${tx.qty} ${tx.unit}`)} />
                 ))}
               </div>
             ))

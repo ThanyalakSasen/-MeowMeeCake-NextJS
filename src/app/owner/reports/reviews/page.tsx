@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Empty, Rate, Select, Switch, Popconfirm, Button, message, Spin } from "antd";
+import { Empty, Rate, Select, Switch, Popconfirm, Button, Spin } from "antd";
+import { alert } from "@/lib/alert";
 import { DeleteOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
@@ -78,7 +79,6 @@ export default function ReviewsReportPage() {
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
   const [ratingFilter, setRatingFilter] = useState<RatingFilter>("all");
-  const [messageApi, contextHolder] = message.useMessage();
 
   useEffect(() => {
     let cancelled = false;
@@ -103,7 +103,7 @@ export default function ReviewsReportPage() {
           setReviews((reviewJson.data as RawReview[]).map((r) => mapReview(r, userMap, productMap)));
         }
       } catch {
-        if (!cancelled) messageApi.error("โหลดรีวิวไม่สำเร็จ");
+        if (!cancelled) alert.error("โหลดรีวิวไม่สำเร็จ");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -132,10 +132,10 @@ export default function ReviewsReportPage() {
         method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ is_visible: nextVisible }),
       });
       if (!res.ok) throw new Error();
-      messageApi.success(nextVisible ? "แสดงรีวิวนี้แล้ว" : "ซ่อนรีวิวนี้แล้ว");
+      alert.success(nextVisible ? "แสดงรีวิวนี้แล้ว" : "ซ่อนรีวิวนี้แล้ว");
     } catch {
       setReviews((prev) => prev.map((r) => (r.id === review.id ? { ...r, isVisible: review.isVisible } : r)));
-      messageApi.error("อัปเดตสถานะไม่สำเร็จ");
+      alert.error("อัปเดตสถานะไม่สำเร็จ");
     }
   };
 
@@ -145,10 +145,10 @@ export default function ReviewsReportPage() {
     try {
       const res = await fetch(`/api/reviews/${review.id}`, { method: "DELETE" });
       if (!res.ok) throw new Error();
-      messageApi.success("ลบรีวิวเรียบร้อยแล้ว");
+      alert.success("ลบรีวิวเรียบร้อยแล้ว");
     } catch {
       setReviews(prev);
-      messageApi.error("ลบรีวิวไม่สำเร็จ");
+      alert.error("ลบรีวิวไม่สำเร็จ");
     }
   };
 
@@ -158,7 +158,6 @@ export default function ReviewsReportPage() {
 
   return (
     <>
-      {contextHolder}
 
       <div className="mb-5">
         <h1 className="text-base font-semibold text-brown-800">ความคิดเห็นลูกค้า</h1>

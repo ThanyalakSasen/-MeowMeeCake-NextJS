@@ -34,8 +34,8 @@ const theme: ThemeConfig = {
 export default function Providers({ children }: { children: React.ReactNode }) {
   return (
     <ConfigProvider theme={theme}>
-      {/* <App> ทำให้ message.success()/Modal.confirm() แบบ static ที่ใช้อยู่ทั่วโปรเจกต์
-          รับ theme เดียวกันนี้ไปด้วย (ไม่งั้น toast จะ render นอก context) */}
+      {/* <App> ให้ theme ด้านบนนี้ส่งต่อไปถึง feedback component ของ antd ที่เหลืออยู่ (เช่น Popconfirm)
+          popup แจ้งเตือน/ยืนยันหลักของทั้งโปรเจกต์ย้ายไปใช้ sweetalert2 แล้ว — ดู src/lib/alert.ts */}
       <App>{children}</App>
     </ConfigProvider>
   );

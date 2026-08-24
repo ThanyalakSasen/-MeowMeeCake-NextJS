@@ -4,8 +4,9 @@ import { useState, useMemo, useEffect } from "react";
 import {
   Button, Input, InputNumber, Select, DatePicker, AutoComplete,
   Switch, Modal, Form, Tooltip, Popconfirm,
-  Tag, Empty, Divider, message,
+  Tag, Empty, Divider,
 } from "antd";
+import { alert } from "@/lib/alert";
 import {
   PlusOutlined, EditOutlined, DeleteOutlined,
   SaveOutlined, MinusOutlined, SearchOutlined,
@@ -272,7 +273,7 @@ function BundleFormModal({
   const handleOk = async () => {
     const values = await form.validateFields();
     if (pickedItems.length === 0) {
-      message.error("กรุณาเลือกสินค้าอย่างน้อย 1 รายการ");
+      alert.error("กรุณาเลือกสินค้าอย่างน้อย 1 รายการ");
       return;
     }
     onSave({
@@ -476,7 +477,6 @@ export default function BundlePage() {
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [modalOpen, setModalOpen]   = useState(false);
   const [editTarget, setEditTarget] = useState<Bundle | null>(null);
-  const [messageApi, contextHolder] = message.useMessage();
 
   useEffect(() => {
     let cancelled = false;
@@ -495,7 +495,7 @@ export default function BundlePage() {
           productId: p._id, name: p.product_name_th, emoji: "🎂", unitPrice: p.product_price,
         })));
       } catch {
-        if (!cancelled) messageApi.error("โหลดข้อมูลแพ็กเกจไม่สำเร็จ");
+        if (!cancelled) alert.error("โหลดข้อมูลแพ็กเกจไม่สำเร็จ");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -538,9 +538,9 @@ export default function BundlePage() {
       const json = await res.json();
       const saved = mapApiBundle(json.data);
       setBundles((prev) => editTarget ? prev.map((b) => b.id === editTarget.id ? saved : b) : [saved, ...prev]);
-      messageApi.success(editTarget ? "แก้ไขแพ็กเกจเรียบร้อยแล้ว" : "สร้างแพ็กเกจเรียบร้อยแล้ว");
+      alert.success(editTarget ? "แก้ไขแพ็กเกจเรียบร้อยแล้ว" : "สร้างแพ็กเกจเรียบร้อยแล้ว");
     } catch {
-      messageApi.error("บันทึกแพ็กเกจไม่สำเร็จ");
+      alert.error("บันทึกแพ็กเกจไม่สำเร็จ");
     }
     setModalOpen(false);
   };
@@ -551,10 +551,10 @@ export default function BundlePage() {
     try {
       const res = await fetch(`/api/bundles/${id}`, { method: "DELETE" });
       if (!res.ok) throw new Error();
-      messageApi.success("ลบแพ็กเกจเรียบร้อยแล้ว");
+      alert.success("ลบแพ็กเกจเรียบร้อยแล้ว");
     } catch {
       setBundles(prev);
-      messageApi.error("ลบแพ็กเกจไม่สำเร็จ");
+      alert.error("ลบแพ็กเกจไม่สำเร็จ");
     }
   };
 
@@ -571,13 +571,12 @@ export default function BundlePage() {
       if (!res.ok) throw new Error();
     } catch {
       setBundles(prev);
-      messageApi.error("อัปเดตสถานะไม่สำเร็จ");
+      alert.error("อัปเดตสถานะไม่สำเร็จ");
     }
   };
 
   return (
     <>
-      {contextHolder}
 
       {/* ===== Bundle Content ===== */}
 

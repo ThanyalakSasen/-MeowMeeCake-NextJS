@@ -103,8 +103,7 @@ export default function ProfitLossPage() {
   const [expenses, setExpenses] = useState<RawExpense[]>([]);
   const [expLoading, setExpLoading] = useState(true);
   const [period, setPeriod] = useState<PeriodType>("month");
-  const [selectedDate, setSelectedDate] = useState<Dayjs>(dayjs());
-  const [dateInit, setDateInit] = useState(false);
+  const [selectedDateOverride, setSelectedDateOverride] = useState<Dayjs | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -123,14 +122,9 @@ export default function ProfitLossPage() {
     return () => { cancelled = true; };
   }, []);
 
-  // default วันที่ = ธุรกรรมล่าสุดที่มีจริง (ครั้งแรกที่โหลดข้อมูลเสร็จเท่านั้น)
-  useEffect(() => {
-    if (dateInit || txLoading) return;
-    if (transactions.length > 0) setSelectedDate(dayjs(transactions[0].date));
-    setDateInit(true);
-  }, [txLoading, transactions, dateInit]);
-
   const loading = txLoading || expLoading;
+  // Derive the initial date from the latest transaction; keep state only for user changes.
+  const selectedDate = selectedDateOverride ?? (transactions.length > 0 ? dayjs(transactions[0].date) : dayjs());
 
   const pickerType = period === "day" || period === "week" ? "date" : period === "month" ? "month" : period === "quarter" ? "quarter" : "year";
 
@@ -329,7 +323,7 @@ export default function ProfitLossPage() {
         <DatePicker
           picker={pickerType as "date" | "month" | "quarter" | "year"}
           value={selectedDate}
-          onChange={(value) => value && setSelectedDate(value)}
+          onChange={(value) => value && setSelectedDateOverride(value)}
           size="small"
           className="!w-40"
         />

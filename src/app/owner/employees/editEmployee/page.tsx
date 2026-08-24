@@ -2,7 +2,8 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Empty, Popconfirm, Button, Spin, message } from "antd";
+import { Empty, Popconfirm, Button, Spin } from "antd";
+import { alert } from "@/lib/alert";
 import { DeleteOutlined } from "@ant-design/icons";
 import { useStaffRoles } from "../useStaffRoles";
 
@@ -351,7 +352,7 @@ function EditEmployeeContent() {
     e.preventDefault();
     if (!form || !source) return;
     if (!form.user_fullname || !form.email || !form.role_id) {
-      message.error("กรุณากรอกชื่อ-นามสกุล, อีเมล และเลือกตำแหน่งให้ครบ");
+      alert.error("กรุณากรอกชื่อ-นามสกุล, อีเมล และเลือกตำแหน่งให้ครบ");
       return;
     }
 
@@ -389,11 +390,11 @@ function EditEmployeeContent() {
       const json = await res.json();
       if (!res.ok) throw new Error(json.message ?? "บันทึกไม่สำเร็จ");
 
-      message.success(`บันทึกการแก้ไขข้อมูลของ "${form.user_fullname}" แล้ว`);
+      alert.success(`บันทึกการแก้ไขข้อมูลของ "${form.user_fullname}" แล้ว`);
       setChangePassword(false);
       setNewPassword("");
     } catch (err) {
-      message.error(err instanceof Error ? err.message : "เกิดข้อผิดพลาด กรุณาลองใหม่");
+      alert.error(err instanceof Error ? err.message : "เกิดข้อผิดพลาด กรุณาลองใหม่");
     } finally {
       setSubmitting(false);
     }
@@ -411,9 +412,9 @@ function EditEmployeeContent() {
       if (!res.ok) throw new Error(json.message ?? "ปิดใช้งานไม่สำเร็จ");
 
       setField("is_active", false);
-      message.success("ปิดใช้งานบัญชีพนักงานแล้ว");
+      alert.success("ปิดใช้งานบัญชีพนักงานแล้ว");
     } catch (err) {
-      message.error(err instanceof Error ? err.message : "เกิดข้อผิดพลาด กรุณาลองใหม่");
+      alert.error(err instanceof Error ? err.message : "เกิดข้อผิดพลาด กรุณาลองใหม่");
     }
   };
 

@@ -13,12 +13,12 @@ import {
   Tooltip,
   Popconfirm,
   Badge,
-  message,
   Empty,
   Segmented,
   Drawer,
   Divider,
 } from "antd";
+import { alert } from "@/lib/alert";
 import type { ColumnsType } from "antd/es/table";
 import {
   BellOutlined,
@@ -215,7 +215,6 @@ export default function NotificationHistoryPage() {
   const [selectedNotif, setSelectedNotif] = useState<Notification | null>(null);
   const [drawerOpen, setDrawerOpen]       = useState(false);
   const [selectedRowKeys, setSelectedRowKeys] = useState<React.Key[]>([]);
-  const [messageApi, contextHolder] = message.useMessage();
 
   useEffect(() => {
     let cancelled = false;
@@ -227,7 +226,7 @@ export default function NotificationHistoryPage() {
         const json = await res.json();
         if (!cancelled) setNotifications(json.data.map(mapApiNotification));
       } catch {
-        if (!cancelled) messageApi.error("โหลดข้อมูลการแจ้งเตือนไม่สำเร็จ");
+        if (!cancelled) alert.error("โหลดข้อมูลการแจ้งเตือนไม่สำเร็จ");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -274,9 +273,9 @@ export default function NotificationHistoryPage() {
           method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ is_read: true }),
         })
       ));
-      messageApi.success("ทำเครื่องหมายอ่านแล้วทั้งหมด");
+      alert.success("ทำเครื่องหมายอ่านแล้วทั้งหมด");
     } catch {
-      messageApi.error("อัปเดตบางรายการไม่สำเร็จ");
+      alert.error("อัปเดตบางรายการไม่สำเร็จ");
     }
   };
 
@@ -286,10 +285,10 @@ export default function NotificationHistoryPage() {
     try {
       const res = await fetch(`/api/notifications/${id}`, { method: "DELETE" });
       if (!res.ok) throw new Error();
-      messageApi.success("ลบการแจ้งเตือนเรียบร้อยแล้ว");
+      alert.success("ลบการแจ้งเตือนเรียบร้อยแล้ว");
     } catch {
       setNotifications(prev);
-      messageApi.error("ลบการแจ้งเตือนไม่สำเร็จ");
+      alert.error("ลบการแจ้งเตือนไม่สำเร็จ");
     }
   };
 
@@ -300,10 +299,10 @@ export default function NotificationHistoryPage() {
     setSelectedRowKeys([]);
     try {
       await Promise.all(ids.map((id) => fetch(`/api/notifications/${id}`, { method: "DELETE" })));
-      messageApi.success(`ลบ ${ids.length} รายการเรียบร้อยแล้ว`);
+      alert.success(`ลบ ${ids.length} รายการเรียบร้อยแล้ว`);
     } catch {
       setNotifications(prev);
-      messageApi.error("ลบรายการที่เลือกไม่สำเร็จ");
+      alert.error("ลบรายการที่เลือกไม่สำเร็จ");
     }
   };
 
@@ -313,10 +312,10 @@ export default function NotificationHistoryPage() {
     setNotifications([]);
     try {
       await Promise.all(ids.map((id) => fetch(`/api/notifications/${id}`, { method: "DELETE" })));
-      messageApi.success("ลบการแจ้งเตือนทั้งหมดแล้ว");
+      alert.success("ลบการแจ้งเตือนทั้งหมดแล้ว");
     } catch {
       setNotifications(prev);
-      messageApi.error("ลบการแจ้งเตือนทั้งหมดไม่สำเร็จ");
+      alert.error("ลบการแจ้งเตือนทั้งหมดไม่สำเร็จ");
     }
   };
 
@@ -457,7 +456,6 @@ export default function NotificationHistoryPage() {
 
   return (
     <>
-      {contextHolder}
 
       {/* ===== Notification History Content ===== */}
 

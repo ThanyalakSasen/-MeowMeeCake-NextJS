@@ -13,11 +13,11 @@ import {
   Tag,
   Tooltip,
   Popconfirm,
-  message,
   Empty,
   InputNumber,
   Divider,
 } from "antd";
+import { alert } from "@/lib/alert";
 import {
   PlusOutlined,
   EditOutlined,
@@ -80,8 +80,9 @@ function hashStr(s: string): number {
 }
 
 // --- API mapping ---
-// หน้านี้ใช้ข้อมูลแบนเนอร์ชุดเดียวกับ "จัดการแบนเนอร์" (/owner/banner) — ฐานข้อมูลเก็บแค่ is_active (boolean)
-// สถานะ "scheduled" คำนวณจาก start_date ที่ยังไม่ถึงฝั่ง frontend
+// หน้าจัดการแบนเนอร์เดิม (/owner/banner) เป็นหน้าซ้ำที่ไม่ได้ผูกไว้ใน sidebar เลย — รวมมาไว้ที่นี่
+// หน้าเดียวแล้ว (ลบไฟล์เดิมทิ้ง) ฐานข้อมูลเก็บแค่ is_active (boolean) ส่วนสถานะ "scheduled"
+// คำนวณจาก start_date ที่ยังไม่ถึงฝั่ง frontend
 
 interface RawApiBanner {
   _id: string;
@@ -184,7 +185,7 @@ function BannerCard({
     <div className={`bg-white border border-slate-100 rounded-xl overflow-hidden hover:shadow-md hover:border-slate-200 transition-all ${isInactive ? "opacity-60" : ""}`}>
 
       {/* Preview */}
-      <div className="relative h-28 overflow-hidden group">
+      <div className="relative h-40 sm:h-48 overflow-hidden group">
         {banner.imageUrl ? (
           <img src={banner.imageUrl} alt={banner.name} className="w-full h-full object-cover" />
         ) : (
@@ -280,7 +281,7 @@ function BannerFormModal({
 }) {
   const [form] = Form.useForm();
   const [fileList, setFileList] = useState<UploadFile[]>([]);
-  const [imagePreview, setImagePreview] = useState<string | null>(null);
+  const [imagePreview, setImagePreview] = useState<string | null>(editTarget?.imageUrl ?? null);
   const [hasImageChanged, setHasImageChanged] = useState(false);
   const isEdit = editTarget !== null;
 
@@ -296,13 +297,8 @@ function BannerFormModal({
           ? [dayjs(editTarget.startDate), dayjs(editTarget.endDate)]
           : undefined,
       });
-      setImagePreview(editTarget.imageUrl);
-      setHasImageChanged(false);
     } else {
       form.resetFields();
-      setFileList([]);
-      setImagePreview(null);
-      setHasImageChanged(false);
     }
   }, [editTarget, form]);
 
@@ -419,7 +415,6 @@ export default function StoreDesignPage() {
   const [search, setSearch] = useState("");
   const [modalOpen, setModalOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<Banner | null>(null);
-  const [messageApi, contextHolder] = message.useMessage();
 
   useEffect(() => {
     let cancelled = false;
@@ -431,7 +426,7 @@ export default function StoreDesignPage() {
         const json = await res.json();
         if (!cancelled) setBanners(json.data.map(mapApiBanner));
       } catch {
-        if (!cancelled) messageApi.error("โหลดข้อมูลแบนเนอร์ไม่สำเร็จ");
+        if (!cancelled) alert.error("โหลดข้อมูลแบนเนอร์ไม่สำเร็จ");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -462,7 +457,7 @@ export default function StoreDesignPage() {
 
   const handleSubmit = async (values: Partial<Banner>, imagePreview: string | null) => {
     if (!imagePreview) {
-      messageApi.error("กรุณาอัปโหลดรูปแบนเนอร์");
+      alert.error("กรุณาอัปโหลดรูปแบนเนอร์");
       return;
     }
     const payload = {
@@ -488,10 +483,10 @@ export default function StoreDesignPage() {
       setBanners((prev) =>
         editTarget ? prev.map((b) => (b.id === editTarget.id ? saved : b)) : [...prev, saved]
       );
-      messageApi.success(editTarget ? "แก้ไขแบนเนอร์เรียบร้อยแล้ว" : "เพิ่มแบนเนอร์เรียบร้อยแล้ว");
+      alert.success(editTarget ? "แก้ไขแบนเนอร์เรียบร้อยแล้ว" : "เพิ่มแบนเนอร์เรียบร้อยแล้ว");
       setModalOpen(false);
     } catch {
-      messageApi.error("บันทึกแบนเนอร์ไม่สำเร็จ");
+      alert.error("บันทึกแบนเนอร์ไม่สำเร็จ");
     }
   };
 
@@ -501,10 +496,10 @@ export default function StoreDesignPage() {
     try {
       const res = await fetch(`/api/banners/${id}`, { method: "DELETE" });
       if (!res.ok) throw new Error();
-      messageApi.success("ลบแบนเนอร์เรียบร้อยแล้ว");
+      alert.success("ลบแบนเนอร์เรียบร้อยแล้ว");
     } catch {
       setBanners(prevBanners);
-      messageApi.error("ลบแบนเนอร์ไม่สำเร็จ");
+      alert.error("ลบแบนเนอร์ไม่สำเร็จ");
     }
   };
 
@@ -521,13 +516,13 @@ export default function StoreDesignPage() {
       if (!res.ok) throw new Error();
     } catch {
       setBanners(prevBanners);
-      messageApi.error("อัปเดตสถานะไม่สำเร็จ");
+      alert.error("อัปเดตสถานะไม่สำเร็จ");
     }
   };
 
   const handleDuplicate = async (banner: Banner) => {
     if (!banner.imageUrl) {
-      messageApi.error("แบนเนอร์นี้ยังไม่มีรูปภาพ ทำซ้ำไม่ได้");
+      alert.error("แบนเนอร์นี้ยังไม่มีรูปภาพ ทำซ้ำไม่ได้");
       return;
     }
     try {
@@ -547,15 +542,14 @@ export default function StoreDesignPage() {
       if (!res.ok) throw new Error();
       const json = await res.json();
       setBanners((prev) => [...prev, mapApiBanner(json.data)]);
-      messageApi.success("ทำซ้ำแบนเนอร์เรียบร้อยแล้ว");
+      alert.success("ทำซ้ำแบนเนอร์เรียบร้อยแล้ว");
     } catch {
-      messageApi.error("ทำซ้ำแบนเนอร์ไม่สำเร็จ");
+      alert.error("ทำซ้ำแบนเนอร์ไม่สำเร็จ");
     }
   };
 
   return (
     <>
-      {contextHolder}
 
       {/* ===== Store Design (Banner) Content ===== */}
 
@@ -620,7 +614,7 @@ export default function StoreDesignPage() {
       ) : filtered.length === 0 ? (
         <Empty description="ไม่พบแบนเนอร์ที่ตรงกับเงื่อนไข" className="py-16" />
       ) : (
-        <div className="grid grid-cols-2 gap-3 mb-4 lg:grid-cols-3 xl:grid-cols-4">
+        <div className="grid grid-cols-1 items-start gap-4 mb-4 sm:grid-cols-2 xl:grid-cols-3">
           {filtered.map((b) => (
             <BannerCard
               key={b.id}
@@ -650,6 +644,7 @@ export default function StoreDesignPage() {
 
       {/* Form Modal */}
       <BannerFormModal
+        key={editTarget?.id ?? "new"}
         open={modalOpen}
         editTarget={editTarget}
         onClose={() => setModalOpen(false)}

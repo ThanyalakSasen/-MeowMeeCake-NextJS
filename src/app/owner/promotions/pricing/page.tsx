@@ -14,10 +14,10 @@ import {
   Switch,
   Tag,
   Tooltip,
-  message,
   Divider,
   Space,
 } from "antd";
+import { alert } from "@/lib/alert";
 import {
   SaveOutlined,
   TagOutlined,
@@ -292,7 +292,6 @@ export default function ProductPricingPage() {
   const [selectedIds, setSelectedIds]       = useState<string[]>([]);
   const [discModalOpen, setDiscModalOpen]   = useState(false);
   const [discTargetIds, setDiscTargetIds]   = useState<string[]>([]);
-  const [messageApi, contextHolder]         = message.useMessage();
 
   useEffect(() => {
     let cancelled = false;
@@ -313,7 +312,7 @@ export default function ProductPricingPage() {
         setProducts(mapped);
         setCategories(Array.from(new Set(mapped.map((p) => p.category))).sort());
       } catch {
-        if (!cancelled) messageApi.error("โหลดข้อมูลราคาสินค้าไม่สำเร็จ");
+        if (!cancelled) alert.error("โหลดข้อมูลราคาสินค้าไม่สำเร็จ");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -384,9 +383,9 @@ export default function ProductPricingPage() {
         const salePrice = disc ? calcSalePrice(p.basePrice, disc) : null;
         return { ...p, discount: disc, salePrice };
       }));
-      messageApi.success(disc ? "บันทึกส่วนลดแล้ว" : "ลบส่วนลดแล้ว");
+      alert.success(disc ? "บันทึกส่วนลดแล้ว" : "ลบส่วนลดแล้ว");
     } catch {
-      messageApi.error("บันทึกส่วนลดไม่สำเร็จ");
+      alert.error("บันทึกส่วนลดไม่สำเร็จ");
     }
   };
 
@@ -400,9 +399,9 @@ export default function ProductPricingPage() {
         })
       ));
       setProducts((prev) => prev.map((p) => ({ ...p, isDirty: false })));
-      messageApi.success(`บันทึกราคา ${dirty.length} รายการเรียบร้อยแล้ว`);
+      alert.success(`บันทึกราคา ${dirty.length} รายการเรียบร้อยแล้ว`);
     } catch {
-      messageApi.error("บันทึกราคาบางรายการไม่สำเร็จ");
+      alert.error("บันทึกราคาบางรายการไม่สำเร็จ");
     }
   };
 
@@ -504,7 +503,6 @@ export default function ProductPricingPage() {
 
   return (
     <>
-      {contextHolder}
 
       {/* ===== Product Pricing Content ===== */}
 

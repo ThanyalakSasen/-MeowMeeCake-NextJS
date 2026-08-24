@@ -5,8 +5,9 @@ import DataTable, { DataTableAction } from "@/app/components/table";
 import {
   Button, Modal, Form, Input, InputNumber, Select,
   Tag, Tooltip, Popconfirm, Drawer, Steps, Divider,
-  message, Empty, Alert,
+  Empty, Alert,
 } from "antd";
+import { alert } from "@/lib/alert";
 import type { ColumnsType } from "antd/es/table";
 import {
   PlusOutlined, EditOutlined, EyeOutlined,
@@ -559,7 +560,6 @@ export default function RecipePage() {
   const [subSearch, setSubSearch]         = useState("");
   const [subCatFilter, setSubCatFilter]   = useState("all");
 
-  const [messageApi, contextHolder] = message.useMessage();
 
   async function loadAll() {
     setLoading(true);
@@ -611,7 +611,7 @@ export default function RecipePage() {
       );
       setOwnerId(owner?._id ?? usersJson.data[0]?._id ?? null);
     } catch {
-      messageApi.error("โหลดข้อมูลสูตรไม่สำเร็จ");
+      alert.error("โหลดข้อมูลสูตรไม่สำเร็จ");
     } finally {
       setLoading(false);
     }
@@ -670,9 +670,9 @@ export default function RecipePage() {
         : await fetch("/api/recipes", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       if (!res.ok) throw new Error();
       await loadAll();
-      messageApi.success(mainEditTarget ? "แก้ไขสูตรหลักเรียบร้อยแล้ว" : "สร้างสูตรหลักเรียบร้อยแล้ว");
+      alert.success(mainEditTarget ? "แก้ไขสูตรหลักเรียบร้อยแล้ว" : "สร้างสูตรหลักเรียบร้อยแล้ว");
     } catch {
-      messageApi.error("บันทึกสูตรไม่สำเร็จ");
+      alert.error("บันทึกสูตรไม่สำเร็จ");
     }
     setMainFormOpen(false);
   };
@@ -681,9 +681,9 @@ export default function RecipePage() {
       const res = await fetch(`/api/recipes/${id}`, { method: "DELETE" });
       if (!res.ok) throw new Error();
       setMainRecipes((p) => p.filter((r) => r.id !== id));
-      messageApi.success("ลบสูตรเรียบร้อยแล้ว");
+      alert.success("ลบสูตรเรียบร้อยแล้ว");
     } catch {
-      messageApi.error("ลบสูตรไม่สำเร็จ");
+      alert.error("ลบสูตรไม่สำเร็จ");
     }
   };
 
@@ -708,9 +708,9 @@ export default function RecipePage() {
         : await fetch("/api/components", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       if (!res.ok) throw new Error();
       await loadAll();
-      messageApi.success(subEditTarget ? "แก้ไข Sub-recipe เรียบร้อยแล้ว" : "สร้าง Sub-recipe เรียบร้อยแล้ว");
+      alert.success(subEditTarget ? "แก้ไข Sub-recipe เรียบร้อยแล้ว" : "สร้าง Sub-recipe เรียบร้อยแล้ว");
     } catch {
-      messageApi.error("บันทึก Sub-recipe ไม่สำเร็จ");
+      alert.error("บันทึก Sub-recipe ไม่สำเร็จ");
     }
     setSubFormOpen(false);
   };
@@ -719,9 +719,9 @@ export default function RecipePage() {
       const res = await fetch(`/api/components/${id}`, { method: "DELETE" });
       if (!res.ok) throw new Error();
       setSubRecipes((p) => p.filter((s) => s.id !== id));
-      messageApi.success("ลบ Sub-recipe เรียบร้อยแล้ว");
+      alert.success("ลบ Sub-recipe เรียบร้อยแล้ว");
     } catch {
-      messageApi.error("ลบ Sub-recipe ไม่สำเร็จ (อาจมีสูตรหลักใช้อยู่)");
+      alert.error("ลบ Sub-recipe ไม่สำเร็จ (อาจมีสูตรหลักใช้อยู่)");
     }
   };
 
@@ -777,7 +777,6 @@ export default function RecipePage() {
 
   return (
     <>
-      {contextHolder}
 
       {/* ===== Recipe Content ===== */}
 
@@ -898,11 +897,11 @@ export default function RecipePage() {
 
       {/* Modals & Drawer */}
       <MainRecipeDrawer recipe={detailRecipe} subMap={subMap} open={drawerOpen} onClose={() => setDrawerOpen(false)} />
-      <MainRecipeModal open={mainFormOpen} editTarget={mainEditTarget} subRecipes={subRecipes}
+      <MainRecipeModal key={mainEditTarget?.id ?? "new"} open={mainFormOpen} editTarget={mainEditTarget} subRecipes={subRecipes}
         products={products} ingredientOptions={ingredientOptions}
         unitOptions={ingredientUnitOptions} yieldUnitOptions={yieldUnitOptions}
         onClose={() => { setMainFormOpen(false); setMainEditTarget(null); }} onSave={handleMainSave} />
-      <SubRecipeModal open={subFormOpen} editTarget={subEditTarget} ingredientOptions={ingredientOptions}
+      <SubRecipeModal key={subEditTarget?.id ?? "new"} open={subFormOpen} editTarget={subEditTarget} ingredientOptions={ingredientOptions}
         unitOptions={ingredientUnitOptions} yieldUnitOptions={yieldUnitOptions}
         onClose={() => { setSubFormOpen(false); setSubEditTarget(null); }} onSave={handleSubSave} />
 

@@ -3,7 +3,7 @@
 import { useMemo, useState, useEffect } from "react";
 import Table, { DataTableAction } from "@/app/components/table";
 import {
-  Segmented, Input, InputNumber, Button, Drawer, Divider, Tag, Empty, Popconfirm, message, Select,
+  Segmented, Input, InputNumber, Button, Drawer, Divider, Tag, Empty, Popconfirm, Select,
 } from "antd";
 import {
   SearchOutlined, ShoppingCartOutlined, DeleteOutlined, EyeOutlined, CloseOutlined, TagOutlined,
@@ -12,6 +12,7 @@ import dayjs from "dayjs";
 import type { ColumnsType } from "antd/es/table";
 import { formatCurrency } from "@/types/orderTypes";
 import { isInstoreChannel, isPromotionCurrentlyValid, calcPromotionDiscount } from "@/lib/promotionChannel";
+import { alert } from "@/lib/alert";
 
 // ==============================================
 // คำสั่งซื้อหน้าร้าน (POS) — ขายหน้าร้านแบบรวดเร็ว + ประวัติคำสั่งซื้อวันนี้
@@ -531,7 +532,6 @@ export default function OrderInStorePage() {
   // ผู้ใช้ที่จะผูกกับออเดอร์เมื่อไม่ได้ระบุชื่อลูกค้า (schema บังคับต้องมี user_id เสมอ)
   const [walkInUserId, setWalkInUserId] = useState<string | null>(null);
 
-  const [messageApi, contextHolder] = message.useMessage();
 
   useEffect(() => {
     let cancelled = false;
@@ -625,7 +625,7 @@ export default function OrderInStorePage() {
           }))
       );
     } catch {
-      if (!cancelled) messageApi.error("โหลดข้อมูลไม่สำเร็จ");
+      if (!cancelled) alert.error("โหลดข้อมูลไม่สำเร็จ");
     } finally {
       if (!cancelled) setLoading(false);
     }
@@ -633,6 +633,34 @@ export default function OrderInStorePage() {
     return () => { cancelled = true; };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
+
+  // โหลดรูปสินค้าทีละชิ้นแบบ background หลังรายการหลัก (ที่ตัด product_img ออกแล้ว) โหลดเสร็จ
+  // กันหน้าขายหน้าร้านโหลดช้าตอนมีสินค้าเยอะ — การ์ดแสดง emoji placeholder ไปก่อนแล้วค่อยสลับเป็นรูปจริงทีละใบ
+  // (imageUrl เป็น null ได้ทั้งจาก "ยังไม่โหลด" กับ "ไม่มีรูปจริง" — fetch ซ้ำของตัวหลังไม่มีผลเสีย แค่เสียคำขอ 1 ครั้งเปล่าๆ)
+  useEffect(() => {
+    let cancelled = false;
+    const pending = catalog.filter((p) => p.imageUrl === null);
+    if (pending.length === 0) return;
+    (async () => {
+      await Promise.all(
+        pending.map(async (p) => {
+          try {
+            const res = await fetch(`/api/products/${p.id}`);
+            if (!res.ok || cancelled) return;
+            const json = await res.json();
+            const img = json.data?.product_img?.[0] as string | undefined;
+            if (img && !cancelled) {
+              setCatalog((prev) => prev.map((x) => (x.id === p.id ? { ...x, imageUrl: img } : x)));
+            }
+          } catch {
+            // เงียบไว้ — แค่รูปนี้ยังไม่ขึ้น ไม่กระทบข้อมูลอื่น
+          }
+        })
+      );
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [catalog.length]);
 
   const categories = useMemo(
     () => ["all", ...Array.from(new Set(catalog.map((p) => p.category)))],
@@ -667,7 +695,7 @@ export default function OrderInStorePage() {
   const addToCart = (product: CatalogProduct) => {
     const inCart = cart.find((c) => c.productId === product.id && c.kind === "product")?.qty ?? 0;
     if (inCart >= product.stock) {
-      messageApi.warning(`สินค้า "${product.name}" มีไม่พอ (เหลือ ${product.stock} ${product.unit})`);
+      alert.warning(`สินค้า "${product.name}" มีไม่พอ (เหลือ ${product.stock} ${product.unit})`);
       return;
     }
     setCart((prev) => {
@@ -684,7 +712,7 @@ export default function OrderInStorePage() {
     const inCart = cart.find((c) => c.productId === key)?.qty ?? 0;
     const max = maxBundleQty(bundle);
     if (inCart >= max) {
-      messageApi.warning(`แพ็กเกจ "${bundle.name}" จัดให้ไม่ได้อีก (สินค้าบางรายการในแพ็กเกจเหลือไม่พอ)`);
+      alert.warning(`แพ็กเกจ "${bundle.name}" จัดให้ไม่ได้อีก (สินค้าบางรายการในแพ็กเกจเหลือไม่พอ)`);
       return;
     }
     setCart((prev) => {
@@ -727,7 +755,7 @@ export default function OrderInStorePage() {
   const confirmOrder = async () => {
     if (cart.length === 0) return;
     if (!walkInUserId) {
-      messageApi.error("ไม่พบบัญชีผู้ใช้สำหรับผูกกับออเดอร์ กรุณาลองใหม่");
+      alert.error("ไม่พบบัญชีผู้ใช้สำหรับผูกกับออเดอร์ กรุณาลองใหม่");
       return;
     }
 
@@ -850,9 +878,9 @@ export default function OrderInStorePage() {
         return line ? { ...b, soldCount: b.soldCount + line.qty } : b;
       }));
       clearCart();
-      messageApi.success(`บันทึกคำสั่งซื้อ ${orderNo} แล้ว ยอดชำระ ${formatCurrency(total)}`);
+      alert.success(`บันทึกคำสั่งซื้อ ${orderNo} แล้ว ยอดชำระ ${formatCurrency(total)}`);
     } catch {
-      messageApi.error("บันทึกคำสั่งซื้อไม่สำเร็จ");
+      alert.error("บันทึกคำสั่งซื้อไม่สำเร็จ");
     }
   };
 
@@ -888,11 +916,11 @@ export default function OrderInStorePage() {
           body: JSON.stringify({ product_stock_quantity: product.stock + qty }),
         });
       }));
-      messageApi.success(`ยกเลิกออเดอร์ ${order.orderNo} แล้ว`);
+      alert.success(`ยกเลิกออเดอร์ ${order.orderNo} แล้ว`);
     } catch {
       setOrders(prevOrders);
       setCatalog(prevCatalog);
-      messageApi.error("ยกเลิกออเดอร์ไม่สำเร็จ");
+      alert.error("ยกเลิกออเดอร์ไม่สำเร็จ");
     }
   };
 
@@ -950,7 +978,6 @@ export default function OrderInStorePage() {
 
   return (
     <>
-      {contextHolder}
 
       <div className="flex items-start justify-between mb-5">
         <div>

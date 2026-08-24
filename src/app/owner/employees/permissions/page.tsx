@@ -12,11 +12,11 @@ import {
   Collapse,
   Statistic,
   Popconfirm,
-  message,
   Divider,
   Spin,
   Empty,
 } from "antd";
+import { alert } from "@/lib/alert";
 import {
   PlusOutlined,
   SaveOutlined,
@@ -150,7 +150,6 @@ export default function RolePermissionPage() {
   const [saving, setSaving] = useState(false);
   const [modalOpen, setModalOpen] = useState(false);
   const [form] = Form.useForm();
-  const [messageApi, contextHolder] = message.useMessage();
 
   const loadAll = async () => {
     setLoading(true);
@@ -193,7 +192,7 @@ export default function RolePermissionPage() {
       setActingUserId(acting?._id ?? null);
       setSelectedId((prev) => prev ?? rawRoles[0]?._id ?? null);
     } catch {
-      messageApi.error("โหลดข้อมูลสิทธิ์ไม่สำเร็จ");
+      alert.error("โหลดข้อมูลสิทธิ์ไม่สำเร็จ");
     } finally {
       setLoading(false);
     }
@@ -272,9 +271,9 @@ export default function RolePermissionPage() {
         updated[k] = await persistRow(selectedId, k, selectedRows[k]);
       }
       setPermsByRole((prev) => ({ ...prev, [selectedId]: updated }));
-      messageApi.success(`บันทึกสิทธิ์ ${selectedRole.role_name} เรียบร้อยแล้ว`);
+      alert.success(`บันทึกสิทธิ์ ${selectedRole.role_name} เรียบร้อยแล้ว`);
     } catch {
-      messageApi.error("บันทึกสิทธิ์ไม่สำเร็จ กรุณาลองใหม่");
+      alert.error("บันทึกสิทธิ์ไม่สำเร็จ กรุณาลองใหม่");
     } finally {
       setSaving(false);
     }
@@ -291,9 +290,9 @@ export default function RolePermissionPage() {
         updated[k] = await persistRow(selectedId, k, { ...row, ...EMPTY_ROW });
       }
       setPermsByRole((prev) => ({ ...prev, [selectedId]: updated }));
-      messageApi.info("รีเซ็ตสิทธิ์เรียบร้อยแล้ว");
+      alert.info("รีเซ็ตสิทธิ์เรียบร้อยแล้ว");
     } catch {
-      messageApi.error("รีเซ็ตสิทธิ์ไม่สำเร็จ");
+      alert.error("รีเซ็ตสิทธิ์ไม่สำเร็จ");
     } finally {
       setSaving(false);
     }
@@ -326,9 +325,9 @@ export default function RolePermissionPage() {
       setSelectedId(newRole._id);
       setModalOpen(false);
       form.resetFields();
-      messageApi.success(`สร้าง Role "${newRole.role_name}" เรียบร้อยแล้ว`);
+      alert.success(`สร้าง Role "${newRole.role_name}" เรียบร้อยแล้ว`);
     } catch {
-      messageApi.error("สร้าง Role ไม่สำเร็จ");
+      alert.error("สร้าง Role ไม่สำเร็จ");
     }
   };
 
@@ -339,9 +338,9 @@ export default function RolePermissionPage() {
       const remaining = roles.filter((r) => r._id !== role._id);
       setRoles(remaining);
       if (selectedId === role._id) setSelectedId(remaining[0]?._id ?? null);
-      messageApi.success(`ลบ Role "${role.role_name}" เรียบร้อยแล้ว`);
+      alert.success(`ลบ Role "${role.role_name}" เรียบร้อยแล้ว`);
     } catch {
-      messageApi.error("ลบ Role ไม่สำเร็จ");
+      alert.error("ลบ Role ไม่สำเร็จ");
     }
   };
 
@@ -381,7 +380,6 @@ export default function RolePermissionPage() {
 
   return (
     <>
-      {contextHolder}
 
       {/* Page header */}
       <div className="flex items-start justify-between mb-5">

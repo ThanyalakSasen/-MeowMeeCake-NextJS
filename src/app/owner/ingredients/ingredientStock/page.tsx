@@ -3,10 +3,11 @@
 import { useState, useMemo, useEffect } from "react";
 import {
   Button, Modal, Form, InputNumber, Select, Input,
-  Progress, Tag, Popconfirm, Alert, Divider, message, Empty, Checkbox,
+  Progress, Tag, Popconfirm, Alert, Divider, Empty, Checkbox, DatePicker,
 } from "antd";
+import { alert } from "@/lib/alert";
 import { PlusOutlined, SaveOutlined, ToolOutlined, WarningOutlined, DownloadOutlined } from "@ant-design/icons";
-import dayjs from "dayjs";
+import dayjs, { Dayjs } from "dayjs";
 import {
   Ingredient, STATUS_CONFIG,
   getStatus, stockPct, progressColor, fmt,
@@ -31,15 +32,20 @@ async function getOwnerUserId(): Promise<string | null> {
 }
 
 // --- Receive Stock Modal ---
+// รับวัตถุดิบเข้า 1 ล็อต — ระบุล็อต/วันที่รับเข้า/วันหมดอายุไว้ด้วย เผื่อย้อนตรวจสอบทีหลังว่า
+// ล็อตไหนรับมาวันไหน หมดอายุเมื่อไหร่ (ยังไม่ใช่ระบบ lot-tracking เต็มรูปแบบ แค่บันทึกไว้ใน log การเคลื่อนไหวสต็อก)
 function ReceiveModal({ ing, open, onClose, onSave }: {
   ing: Ingredient | null; open: boolean; onClose: () => void;
-  onSave: (id: string, qty: number, note: string) => void;
+  onSave: (id: string, qty: number, receivedAt: string, lotRef: string | null, expiryDate: string | null, note: string) => void;
 }) {
   const [form] = Form.useForm();
   if (!ing) return null;
   const handleOk = async () => {
     const v = await form.validateFields();
-    onSave(ing.id, v.qty, v.note ?? "");
+    onSave(
+      ing.id, v.qty, (v.receivedAt as Dayjs).format("YYYY-MM-DD"), v.lotRef?.trim() || null,
+      v.expiryDate ? (v.expiryDate as Dayjs).format("YYYY-MM-DD") : null, v.note ?? ""
+    );
     form.resetFields(); onClose();
   };
   return (
@@ -47,7 +53,7 @@ function ReceiveModal({ ing, open, onClose, onSave }: {
       onCancel={() => { form.resetFields(); onClose(); }} onOk={handleOk}
       okText="บันทึกการรับเข้า" cancelText="ยกเลิก"
       okButtonProps={{ icon: <SaveOutlined />, className: "!bg-brown-800 !border-brown-800 hover:!bg-brown-900" }}
-      width={380} destroyOnHidden>
+      width={400} destroyOnHidden>
       <Divider className="!my-3" />
       <div className="flex items-center gap-3 mb-4 bg-slate-50 p-3 rounded-lg">
         <span className="text-2xl" aria-hidden="true">{ing.emoji}</span>
@@ -56,9 +62,20 @@ function ReceiveModal({ ing, open, onClose, onSave }: {
           <p className="text-xs text-slate-400">คงเหลือปัจจุบัน: <strong>{ing.currentQty.toLocaleString()} {ing.unit}</strong></p>
         </div>
       </div>
-      <Form form={form} layout="vertical" size="small">
+      <Form form={form} layout="vertical" size="small" initialValues={{ receivedAt: dayjs() }}>
         <Form.Item name="qty" label={`จำนวนที่รับเข้า (${ing.unit})`} rules={[{ required: true, message: "กรุณากรอกจำนวน" }]}>
           <InputNumber className="!w-full" min={0.01} step={1} placeholder="0" />
+        </Form.Item>
+        <div className="grid grid-cols-2 gap-3">
+          <Form.Item name="receivedAt" label="วันที่รับเข้า" rules={[{ required: true, message: "กรุณาเลือกวันที่" }]}>
+            <DatePicker className="!w-full" format="DD/MM/YYYY" />
+          </Form.Item>
+          <Form.Item name="lotRef" label="ล็อต/แบทช์ (ถ้ามี)">
+            <Input placeholder="เช่น LOT-240815" />
+          </Form.Item>
+        </div>
+        <Form.Item name="expiryDate" label="วันหมดอายุ (ถ้ามี)">
+          <DatePicker className="!w-full" format="DD/MM/YYYY" placeholder="เลือกวันหมดอายุ" />
         </Form.Item>
         <Form.Item name="note" label="หมายเหตุ">
           <Input placeholder="เช่น รับจากซัพพลายเออร์, ซื้อตลาด" />
@@ -69,17 +86,20 @@ function ReceiveModal({ ing, open, onClose, onSave }: {
 }
 
 // --- Adjust Stock Modal ---
+// "ปรับสต็อก" = บันทึกการเบิกใช้จริง (ลดสต็อกลงตามจำนวนที่ใช้ไป) พร้อมระบุวันที่ใช้/ล็อตที่เบิก
+// เพื่อย้อนตรวจสอบทีหลังได้ว่าล็อตไหนถูกใช้ไปวันไหน — ต่างจาก "รับเข้า" ที่เป็นการเพิ่มสต็อก
 function AdjustModal({ ing, open, onClose, onSave }: {
   ing: Ingredient | null; open: boolean; onClose: () => void;
-  onSave: (id: string, newQty: number, note: string) => void;
+  onSave: (id: string, usedQty: number, usedAt: string, lotRef: string | null, note: string) => void;
 }) {
   const [form] = Form.useForm();
   if (!ing) return null;
   const handleOk = async () => {
     const v = await form.validateFields();
-    onSave(ing.id, v.newQty, v.note ?? "");
+    onSave(ing.id, v.usedQty, (v.usedAt as Dayjs).format("YYYY-MM-DD"), v.lotRef?.trim() || null, v.note ?? "");
     form.resetFields(); onClose();
   };
+  const maxUsable = ing.currentQty;
   return (
     <Modal title={`ปรับสต็อก — ${ing.name}`} open={open}
       onCancel={() => { form.resetFields(); onClose(); }} onOk={handleOk}
@@ -87,13 +107,27 @@ function AdjustModal({ ing, open, onClose, onSave }: {
       okButtonProps={{ icon: <SaveOutlined />, className: "!bg-brown-800 !border-brown-800 hover:!bg-brown-900" }}
       width={380} destroyOnHidden>
       <Divider className="!my-3" />
-      <Form form={form} layout="vertical" size="small" initialValues={{ newQty: ing.currentQty }}>
-        <p className="text-xs text-slate-400 mb-3">ปัจจุบัน: <strong>{ing.currentQty} {ing.unit}</strong></p>
-        <Form.Item name="newQty" label={`ปริมาณใหม่ (${ing.unit})`} rules={[{ required: true }]}>
-          <InputNumber className="!w-full" min={0} />
+      <Form form={form} layout="vertical" size="small" initialValues={{ usedAt: dayjs() }}>
+        <p className="text-xs text-slate-400 mb-3">คงเหลือปัจจุบัน: <strong>{ing.currentQty} {ing.unit}</strong></p>
+        <Form.Item
+          name="usedQty" label={`ใช้ไปเท่าไหร่ (${ing.unit})`}
+          rules={[
+            { required: true, message: "กรุณากรอกจำนวนที่ใช้" },
+            { type: "number", max: maxUsable, message: `เกินยอดคงเหลือ (มี ${maxUsable} ${ing.unit})` },
+          ]}
+        >
+          <InputNumber className="!w-full" min={0.01} max={maxUsable} step={1} placeholder="0" />
         </Form.Item>
-        <Form.Item name="note" label="เหตุผลการปรับ" rules={[{ required: true, message: "กรุณาระบุเหตุผล" }]}>
-          <Input placeholder="เช่น นับสต็อกจริง, สินค้าเสีย" />
+        <div className="grid grid-cols-2 gap-3">
+          <Form.Item name="usedAt" label="วันที่ใช้" rules={[{ required: true, message: "กรุณาเลือกวันที่" }]}>
+            <DatePicker className="!w-full" format="DD/MM/YYYY" />
+          </Form.Item>
+          <Form.Item name="lotRef" label="ล็อต/แบทช์ (ถ้ามี)">
+            <Input placeholder="เช่น LOT-240815" />
+          </Form.Item>
+        </div>
+        <Form.Item name="note" label="หมายเหตุ">
+          <Input placeholder="เช่น ใช้ทำเค้กวันเกิด, สินค้าเสียทิ้ง" />
         </Form.Item>
       </Form>
     </Modal>
@@ -101,15 +135,22 @@ function AdjustModal({ ing, open, onClose, onSave }: {
 }
 
 // --- Bulk Receive Modal (รับวัตถุดิบเข้าหลายรายการพร้อมกัน) ---
+// วันที่รับเข้าใช้ร่วมกันทุกรายการ (รับพร้อมกันทีเดียวอยู่แล้ว) ส่วนล็อต/วันหมดอายุแยกต่อรายการ
+// เพราะแต่ละวัตถุดิบอาจมาจากคนละล็อต/หมดอายุคนละวันกันได้ แม้จะรับเข้าพร้อมกัน
 interface BulkReceiveRow {
   id: string;
   checked: boolean;
   qty: number;
+  lotRef: string;
+  expiryDate: Dayjs | null;
 }
 
 function BulkReceiveModal({ items, open, onClose, onSave }: {
   items: Ingredient[]; open: boolean; onClose: () => void;
-  onSave: (entries: { id: string; qty: number }[], note: string) => void;
+  onSave: (
+    entries: { id: string; qty: number; lotRef: string | null; expiryDate: string | null }[],
+    receivedAt: string, note: string
+  ) => void;
 }) {
   // หมายเหตุ: parent จะ remount component นี้ทุกครั้งที่เปิด (ผ่าน key)
   // จึงตั้งค่าเริ่มต้นของแถวตรงนี้ได้เลยโดยไม่ต้องใช้ useEffect
@@ -118,8 +159,11 @@ function BulkReceiveModal({ items, open, onClose, onSave }: {
       id: ing.id,
       checked: true,
       qty: Math.max(ing.maxQty - ing.currentQty, 0),
+      lotRef: "",
+      expiryDate: null,
     }))
   );
+  const [receivedAt, setReceivedAt] = useState<Dayjs>(dayjs());
   const [note, setNote] = useState("");
 
   const toggleAll = (checked: boolean) => setRows((prev) => prev.map((r) => ({ ...r, checked })));
@@ -129,9 +173,13 @@ function BulkReceiveModal({ items, open, onClose, onSave }: {
   const selectedCount = rows.filter((r) => r.checked && r.qty > 0).length;
 
   const handleOk = () => {
-    const entries = rows.filter((r) => r.checked && r.qty > 0).map((r) => ({ id: r.id, qty: r.qty }));
+    const entries = rows.filter((r) => r.checked && r.qty > 0).map((r) => ({
+      id: r.id, qty: r.qty,
+      lotRef: r.lotRef.trim() || null,
+      expiryDate: r.expiryDate ? r.expiryDate.format("YYYY-MM-DD") : null,
+    }));
     if (entries.length === 0) return;
-    onSave(entries, note);
+    onSave(entries, receivedAt.format("YYYY-MM-DD"), note);
   };
 
   return (
@@ -172,27 +220,41 @@ function BulkReceiveModal({ items, open, onClose, onSave }: {
               return (
                 <div
                   key={ing.id}
-                  className={`flex items-center gap-2.5 border rounded-lg px-3 py-2 mb-2 last:mb-0 transition-colors ${
+                  className={`border rounded-lg px-3 py-2 mb-2 last:mb-0 transition-colors ${
                     row.checked ? "border-slate-200 bg-white" : "border-slate-100 bg-slate-50 opacity-60"
                   }`}
                 >
-                  <Checkbox checked={row.checked} onChange={(e) => updateRow(ing.id, { checked: e.target.checked })} />
-                  <div className="w-7 h-7 rounded-lg flex items-center justify-center text-sm flex-shrink-0" style={{ background: ing.emojiColor }} aria-hidden="true">
-                    {ing.emoji}
-                  </div>
-                  <div className="flex-1 min-w-0">
-                    <div className="flex items-center gap-1.5">
-                      <p className="text-xs font-medium text-brown-800 truncate">{ing.name}</p>
-                      <Tag color={cfg.antColor} className="!text-xs !py-0 !leading-4 !m-0 flex-shrink-0">{cfg.label}</Tag>
+                  <div className="flex items-center gap-2.5">
+                    <Checkbox checked={row.checked} onChange={(e) => updateRow(ing.id, { checked: e.target.checked })} />
+                    <div className="w-7 h-7 rounded-lg flex items-center justify-center text-sm flex-shrink-0" style={{ background: ing.emojiColor }} aria-hidden="true">
+                      {ing.emoji}
                     </div>
-                    <p className="text-xs text-slate-400">คงเหลือ {ing.currentQty} {ing.unit} · ขั้นต่ำ {ing.minQty}</p>
+                    <div className="flex-1 min-w-0">
+                      <div className="flex items-center gap-1.5">
+                        <p className="text-xs font-medium text-brown-800 truncate">{ing.name}</p>
+                        <Tag color={cfg.antColor} className="!text-xs !py-0 !leading-4 !m-0 flex-shrink-0">{cfg.label}</Tag>
+                      </div>
+                      <p className="text-xs text-slate-400">คงเหลือ {ing.currentQty} {ing.unit} · ขั้นต่ำ {ing.minQty}</p>
+                    </div>
+                    <InputNumber
+                      size="small" className="!w-24" min={0} step={1}
+                      disabled={!row.checked}
+                      value={row.qty}
+                      onChange={(v) => updateRow(ing.id, { qty: v ?? 0 })}
+                    />
                   </div>
-                  <InputNumber
-                    size="small" className="!w-24" min={0} step={1}
-                    disabled={!row.checked}
-                    value={row.qty}
-                    onChange={(v) => updateRow(ing.id, { qty: v ?? 0 })}
-                  />
+                  {row.checked && (
+                    <div className="flex items-center gap-2 mt-2 pl-9">
+                      <Input
+                        size="small" className="!flex-1" placeholder="ล็อต/แบทช์ (ถ้ามี)"
+                        value={row.lotRef} onChange={(e) => updateRow(ing.id, { lotRef: e.target.value })}
+                      />
+                      <DatePicker
+                        size="small" className="!w-32" format="DD/MM/YYYY" placeholder="วันหมดอายุ"
+                        value={row.expiryDate} onChange={(v) => updateRow(ing.id, { expiryDate: v })}
+                      />
+                    </div>
+                  )}
                 </div>
               );
             })}
@@ -200,9 +262,14 @@ function BulkReceiveModal({ items, open, onClose, onSave }: {
 
           <Divider className="!my-3" />
           <Form layout="vertical" size="small">
-            <Form.Item label="หมายเหตุ (ใช้กับทุกรายการที่เลือก)" className="!mb-0">
-              <Input placeholder="เช่น รับจากซัพพลายเออร์รอบเช้า" value={note} onChange={(e) => setNote(e.target.value)} />
-            </Form.Item>
+            <div className="grid grid-cols-2 gap-3">
+              <Form.Item label="วันที่รับเข้า (ใช้กับทุกรายการ)" className="!mb-3">
+                <DatePicker className="!w-full" format="DD/MM/YYYY" value={receivedAt} onChange={(v) => v && setReceivedAt(v)} />
+              </Form.Item>
+              <Form.Item label="หมายเหตุ (ใช้กับทุกรายการที่เลือก)" className="!mb-3">
+                <Input placeholder="เช่น รับจากซัพพลายเออร์รอบเช้า" value={note} onChange={(e) => setNote(e.target.value)} />
+              </Form.Item>
+            </div>
           </Form>
         </>
       )}
@@ -258,7 +325,6 @@ export default function IngredientStockPage() {
   const [adjustTarget, setAdjustTarget]   = useState<Ingredient | null>(null);
   const [bulkReceiveOpen, setBulkReceiveOpen] = useState(false);
   const [bulkReceiveKey, setBulkReceiveKey]   = useState(0);
-  const [messageApi, contextHolder] = message.useMessage();
 
   useEffect(() => {
     let cancelled = false;
@@ -283,7 +349,7 @@ export default function IngredientStockPage() {
         setIngredients(ingJson.data.map((r: RawIngredient) => mapApiIngredient(r, catMap, unitMap)));
         setOwnerId(ownerUserId);
       } catch {
-        if (!cancelled) messageApi.error("โหลดข้อมูลสต็อกวัตถุดิบไม่สำเร็จ");
+        if (!cancelled) alert.error("โหลดข้อมูลสต็อกวัตถุดิบไม่สำเร็จ");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -302,7 +368,8 @@ export default function IngredientStockPage() {
 
   // อัปเดต current_stock จริงใน DB + บันทึก log การเคลื่อนไหวสต็อก (ingredient-transactions)
   async function persistStockChange(
-    ing: Ingredient, newQty: number, type: "receive" | "adjust", qty: number, note: string
+    ing: Ingredient, newQty: number, type: "receive" | "adjust" | "use", qty: number, note: string,
+    extra?: { transactionDate?: string; lotRef?: string | null; expiryDate?: string | null }
   ): Promise<boolean> {
     try {
       const res = await fetch(`/api/ingredients/${ing.id}`, {
@@ -316,7 +383,11 @@ export default function IngredientStockPage() {
         const ingJson = await ingRes.json();
         await fetch("/api/ingredient-transactions", {
           method: "POST", headers: { "Content-Type": "application/json" },
-          body: JSON.stringify({ ingredient_id: ing.id, type, qty, unit_id: ingJson.data.unit_id, note, performed_by: ownerId }),
+          body: JSON.stringify({
+            ingredient_id: ing.id, type, qty, unit_id: ingJson.data.unit_id, note, performed_by: ownerId,
+            transaction_date: extra?.transactionDate ?? null, po_ref: extra?.lotRef ?? null,
+            expiry_date: extra?.expiryDate ?? null,
+          }),
         });
       }
       return true;
@@ -325,28 +396,35 @@ export default function IngredientStockPage() {
     }
   }
 
-  const handleReceive = async (id: string, qty: number, note: string) => {
+  const handleReceive = async (
+    id: string, qty: number, receivedAt: string, lotRef: string | null, expiryDate: string | null, note: string
+  ) => {
     const target = ingredients.find((i) => i.id === id);
     if (!target) return;
     const newQty = target.currentQty + qty;
     const prev = ingredients;
     setIngredients((p) => p.map((i) => (i.id === id ? { ...i, currentQty: newQty, updatedAt: dayjs().format("YYYY-MM-DD") } : i)));
-    const ok = await persistStockChange(target, newQty, "receive", qty, note);
-    if (ok) messageApi.success(`รับวัตถุดิบเข้าสต็อก +${qty} ${target.unit}`);
-    else { setIngredients(prev); messageApi.error("บันทึกการรับเข้าไม่สำเร็จ"); }
+    const ok = await persistStockChange(target, newQty, "receive", qty, note, { transactionDate: receivedAt, lotRef, expiryDate });
+    if (ok) alert.success(`รับวัตถุดิบเข้าสต็อก +${qty} ${target.unit}`);
+    else { setIngredients(prev); alert.error("บันทึกการรับเข้าไม่สำเร็จ"); }
   };
 
-  const handleAdjust = async (id: string, newQty: number, note: string) => {
+  // "ปรับสต็อก" = บันทึกการเบิกใช้จริง (ลดสต็อกตามจำนวนที่ใช้ไป) พร้อมวันที่ใช้/ล็อตที่เบิก
+  const handleAdjust = async (id: string, usedQty: number, usedAt: string, lotRef: string | null, note: string) => {
     const target = ingredients.find((i) => i.id === id);
     if (!target) return;
+    const newQty = Math.max(target.currentQty - usedQty, 0);
     const prev = ingredients;
     setIngredients((p) => p.map((i) => (i.id === id ? { ...i, currentQty: newQty, updatedAt: dayjs().format("YYYY-MM-DD") } : i)));
-    const ok = await persistStockChange(target, newQty, "adjust", Math.abs(newQty - target.currentQty), note);
-    if (ok) messageApi.success("ปรับสต็อกเรียบร้อยแล้ว");
-    else { setIngredients(prev); messageApi.error("ปรับสต็อกไม่สำเร็จ"); }
+    const ok = await persistStockChange(target, newQty, "use", usedQty, note, { transactionDate: usedAt, lotRef });
+    if (ok) alert.success(`ปรับสต็อกเรียบร้อยแล้ว — ใช้ไป ${usedQty} ${target.unit}`);
+    else { setIngredients(prev); alert.error("ปรับสต็อกไม่สำเร็จ"); }
   };
 
-  const handleBulkReceive = async (entries: { id: string; qty: number }[], note: string) => {
+  const handleBulkReceive = async (
+    entries: { id: string; qty: number; lotRef: string | null; expiryDate: string | null }[],
+    receivedAt: string, note: string
+  ) => {
     const today = dayjs().format("YYYY-MM-DD");
     const prev = ingredients;
     setIngredients((p) => p.map((i) => {
@@ -358,12 +436,14 @@ export default function IngredientStockPage() {
       await Promise.all(entries.map((e) => {
         const target = prev.find((i) => i.id === e.id);
         if (!target) return Promise.resolve();
-        return persistStockChange(target, target.currentQty + e.qty, "receive", e.qty, note);
+        return persistStockChange(target, target.currentQty + e.qty, "receive", e.qty, note, {
+          transactionDate: receivedAt, lotRef: e.lotRef, expiryDate: e.expiryDate,
+        });
       }));
-      messageApi.success(`รับวัตถุดิบเข้าสต็อก ${entries.length} รายการเรียบร้อยแล้ว${note ? ` · ${note}` : ""}`);
+      alert.success(`รับวัตถุดิบเข้าสต็อก ${entries.length} รายการเรียบร้อยแล้ว${note ? ` · ${note}` : ""}`);
     } catch {
       setIngredients(prev);
-      messageApi.error("บันทึกการรับเข้าบางรายการไม่สำเร็จ");
+      alert.error("บันทึกการรับเข้าบางรายการไม่สำเร็จ");
     }
   };
 
@@ -375,7 +455,7 @@ export default function IngredientStockPage() {
   // --- Export รายการสั่งซื้อ (CSV) สำหรับวัตถุดิบที่ใกล้หมด/หมดสต็อก ---
   const handleExportPurchaseList = () => {
     if (alertItems.length === 0) {
-      messageApi.info("ไม่มีวัตถุดิบที่ต้องสั่งซื้อในขณะนี้");
+      alert.info("ไม่มีวัตถุดิบที่ต้องสั่งซื้อในขณะนี้");
       return;
     }
 
@@ -401,12 +481,11 @@ export default function IngredientStockPage() {
     });
 
     exportToCsv(`รายการสั่งซื้อวัตถุดิบ_${dayjs().format("YYYYMMDD")}`, headers, rows);
-    messageApi.success(`Export รายการสั่งซื้อ ${alertItems.length} รายการเรียบร้อยแล้ว`);
+    alert.success(`Export รายการสั่งซื้อ ${alertItems.length} รายการเรียบร้อยแล้ว`);
   };
 
   return (
     <>
-      {contextHolder}
       {/* ===== Stock Content ===== */}
       <div className="flex items-start justify-between mb-5">
         <div><h1 className="text-base font-semibold text-brown-800">สต็อกวัตถุดิบ</h1><p className="text-xs text-slate-400 mt-0.5">ติดตามปริมาณคงเหลือและรับแจ้งเตือนเมื่อใกล้หมด</p></div>

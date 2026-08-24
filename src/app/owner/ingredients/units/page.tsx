@@ -3,8 +3,9 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Button, Modal, Form, Input, Select, Checkbox,
-  Popconfirm, message, Empty, Spin, Tag,
+  Popconfirm, Empty, Spin, Tag,
 } from "antd";
+import { alert } from "@/lib/alert";
 import { PlusOutlined, EditOutlined, DeleteOutlined } from "@ant-design/icons";
 import { isIngredientUnit, isProductUnit, UNIT_TYPE_LABELS, UNIT_TYPE_OPTIONS } from "@/lib/unitContext";
 
@@ -167,7 +168,6 @@ export default function UnitsPage() {
   const [modalOpen, setModalOpen] = useState(false);
   const [editTarget, setEditTarget] = useState<UnitRow | null>(null);
   const [modalContext, setModalContext] = useState<Context>("ingredient");
-  const [messageApi, contextHolder] = message.useMessage();
 
   const loadUnits = async () => {
     setLoading(true);
@@ -177,7 +177,7 @@ export default function UnitsPage() {
       const json = await res.json();
       setUnits((json.data as RawUnit[]).map(mapUnit));
     } catch {
-      messageApi.error("โหลดข้อมูลหน่วยนับไม่สำเร็จ");
+      alert.error("โหลดข้อมูลหน่วยนับไม่สำเร็จ");
     } finally {
       setLoading(false);
     }
@@ -196,7 +196,7 @@ export default function UnitsPage() {
 
   const handleSubmit = async (values: { unit_name: string; unit_abbr: string; unit_type: string; usage_context: string[] }) => {
     if (values.usage_context.length === 0) {
-      messageApi.error("กรุณาเลือกอย่างน้อย 1 อย่างว่าหน่วยนี้ใช้กับวัตถุดิบหรือสินค้า");
+      alert.error("กรุณาเลือกอย่างน้อย 1 อย่างว่าหน่วยนี้ใช้กับวัตถุดิบหรือสินค้า");
       return;
     }
     try {
@@ -207,11 +207,11 @@ export default function UnitsPage() {
         const err = await res.json().catch(() => null);
         throw new Error(err?.message);
       }
-      messageApi.success(editTarget ? "แก้ไขหน่วยนับเรียบร้อยแล้ว" : "เพิ่มหน่วยนับเรียบร้อยแล้ว");
+      alert.success(editTarget ? "แก้ไขหน่วยนับเรียบร้อยแล้ว" : "เพิ่มหน่วยนับเรียบร้อยแล้ว");
       setModalOpen(false);
       await loadUnits();
     } catch (err) {
-      messageApi.error(err instanceof Error && err.message ? err.message : "บันทึกไม่สำเร็จ");
+      alert.error(err instanceof Error && err.message ? err.message : "บันทึกไม่สำเร็จ");
     }
   };
 
@@ -221,10 +221,10 @@ export default function UnitsPage() {
     try {
       const res = await fetch(`/api/units/${u.id}`, { method: "DELETE" });
       if (!res.ok) throw new Error();
-      messageApi.success("ลบหน่วยนับเรียบร้อยแล้ว");
+      alert.success("ลบหน่วยนับเรียบร้อยแล้ว");
     } catch {
       setUnits(prev);
-      messageApi.error("ลบไม่สำเร็จ");
+      alert.error("ลบไม่สำเร็จ");
     }
   };
 
@@ -234,7 +234,6 @@ export default function UnitsPage() {
 
   return (
     <>
-      {contextHolder}
 
       <div className="flex items-start justify-between mb-5">
         <div>

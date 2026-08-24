@@ -4,8 +4,9 @@ import { useState, useEffect } from "react";
 import Table, { DataTableAction } from "@/app/components/table"
 import OrderStatusStats from "@/app/components/OrderStatusStats"
 import {
-  Button, Segmented, Drawer, Steps, Divider, Tag, Select, Alert, Image, Tooltip, message,
+  Button, Segmented, Drawer, Steps, Divider, Tag, Select, Alert, Image, Tooltip,
 } from "antd";
+import { alert } from "@/lib/alert";
 import { DownloadOutlined, EyeOutlined, CloseOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import type { ColumnsType } from "antd/es/table";
@@ -248,7 +249,6 @@ function OrderListPanel({
 }) {
   const [statusFilter, setStatusFilter] = useState<OrderStatus | "all">("all");
   const [paymentFilter, setPaymentFilter] = useState<PaymentStatus | "all">("all");
-  const [messageApi, contextHolder] = message.useMessage();
 
   const typeOrders = orders.filter((o) => o.type === type);
   const filtered = typeOrders.filter((o) =>
@@ -271,10 +271,10 @@ function OrderListPanel({
         method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ order_status: next }),
       });
       if (!res.ok) throw new Error();
-      messageApi.success(`เปลี่ยนสถานะ ${order.orderNo} เป็น "${STATUS_CONFIG[next].label}" แล้ว`);
+      alert.success(`เปลี่ยนสถานะ ${order.orderNo} เป็น "${STATUS_CONFIG[next].label}" แล้ว`);
     } catch {
       onUpdate(prev);
-      messageApi.error("เปลี่ยนสถานะไม่สำเร็จ");
+      alert.error("เปลี่ยนสถานะไม่สำเร็จ");
     }
   };
 
@@ -301,10 +301,10 @@ function OrderListPanel({
           }),
         });
       }
-      messageApi.success(`อัปเดตการชำระเงิน ${order.orderNo} เป็น "${PAYMENT_STATUS_CONFIG[next].label}" แล้ว`);
+      alert.success(`อัปเดตการชำระเงิน ${order.orderNo} เป็น "${PAYMENT_STATUS_CONFIG[next].label}" แล้ว`);
     } catch {
       onUpdate(prev);
-      messageApi.error("อัปเดตการชำระเงินไม่สำเร็จ");
+      alert.error("อัปเดตการชำระเงินไม่สำเร็จ");
     }
   };
 
@@ -316,17 +316,17 @@ function OrderListPanel({
         method: "PATCH", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ order_status: "cancelled" }),
       });
       if (!res.ok) throw new Error();
-      messageApi.success(`ยกเลิกออเดอร์ ${order.orderNo} แล้ว`);
+      alert.success(`ยกเลิกออเดอร์ ${order.orderNo} แล้ว`);
     } catch {
       onUpdate(prev);
-      messageApi.error("ยกเลิกออเดอร์ไม่สำเร็จ");
+      alert.error("ยกเลิกออเดอร์ไม่สำเร็จ");
     }
   };
 
   // --- Export ออเดอร์ (CSV) ตามตัวกรองสถานะ/การชำระเงินที่แสดงอยู่บนหน้าจอ ---
   const handleExport = () => {
     if (filtered.length === 0) {
-      messageApi.info("ไม่มีออเดอร์ให้ Export ในตัวกรองนี้");
+      alert.info("ไม่มีออเดอร์ให้ Export ในตัวกรองนี้");
       return;
     }
     const headers = [
@@ -346,7 +346,7 @@ function OrderListPanel({
       ...(type === "preorder" ? [o.leadTimeDays ?? ""] : []),
     ]);
     exportToCsv(`คำสั่งซื้อ_${type === "ready" ? "พร้อมขาย" : "พรีออเดอร์"}_${dayjs().format("YYYYMMDD")}`, headers, rows);
-    messageApi.success(`Export คำสั่งซื้อ ${filtered.length} รายการเรียบร้อยแล้ว`);
+    alert.success(`Export คำสั่งซื้อ ${filtered.length} รายการเรียบร้อยแล้ว`);
   };
 
   const columns: ColumnsType<Order> = [
@@ -503,7 +503,6 @@ function OrderListPanel({
 
   return (
     <div>
-      {contextHolder}
 
       {/* แจ้งเตือนออเดอร์ที่พนักงาน/เจ้าของร้านยังไม่ได้ตรวจสอบหรือแก้ไขสถานะการชำระเงินเลย */}
       {unreviewedPaymentOrders.length > 0 && (
@@ -623,13 +622,40 @@ export default function OrderManagePage() {
         );
         setOrders([...readyOrders, ...preorderOrders]);
       } catch {
-        if (!cancelled) message.error("โหลดข้อมูลคำสั่งซื้อไม่สำเร็จ");
+        if (!cancelled) alert.error("โหลดข้อมูลคำสั่งซื้อไม่สำเร็จ");
       } finally {
         if (!cancelled) setLoading(false);
       }
     })();
     return () => { cancelled = true; };
   }, []);
+
+  // สลิปโอนเงิน (slip_image_url) ถูกตัดออกจาก /api/payments แบบ list แล้ว (หนัก โหลดช้า)
+  // โหลดทีละใบแบบ background หลังออเดอร์หลักขึ้นก่อน — เฉพาะออเดอร์ที่มี payment ผูกไว้จริง
+  useEffect(() => {
+    let cancelled = false;
+    const pending = orders.filter((o) => o.paymentId && o.paymentSlipUrl === null);
+    if (pending.length === 0) return;
+    (async () => {
+      await Promise.all(
+        pending.map(async (o) => {
+          try {
+            const res = await fetch(`/api/payments/${o.paymentId}`);
+            if (!res.ok || cancelled) return;
+            const json = await res.json();
+            const slip = json.data?.slip_image_url as string | null | undefined;
+            if (slip && !cancelled) {
+              setOrders((prev) => prev.map((x) => (x.id === o.id ? { ...x, paymentSlipUrl: slip } : x)));
+            }
+          } catch {
+            // เงียบไว้ — แค่สลิปใบนี้ยังไม่ขึ้น ไม่กระทบข้อมูลอื่น
+          }
+        })
+      );
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [orders.length]);
 
   const readyCount    = orders.filter((o) => o.type === "ready").length;
   const preorderCount = orders.filter((o) => o.type === "preorder").length;
@@ -651,10 +677,10 @@ export default function OrderManagePage() {
           body: JSON.stringify({ status: "paid", verified_at: verifiedAt }),
         });
       }
-      message.success(`ยืนยันการชำระเงินของออเดอร์ ${order.orderNo} แล้ว`);
+      alert.success(`ยืนยันการชำระเงินของออเดอร์ ${order.orderNo} แล้ว`);
     } catch {
       setOrders(prev);
-      message.error("ยืนยันการชำระเงินไม่สำเร็จ");
+      alert.error("ยืนยันการชำระเงินไม่สำเร็จ");
     }
   };
 

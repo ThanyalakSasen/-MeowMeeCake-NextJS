@@ -16,10 +16,10 @@ import {
   Tag,
   Tooltip,
   Popconfirm,
-  message,
   Divider,
   Progress,
 } from "antd";
+import { alert } from "@/lib/alert";
 import type { ColumnsType } from "antd/es/table";
 import type { UploadFile } from "antd/es/upload/interface";
 import {
@@ -490,7 +490,6 @@ export default function ExpensePage() {
   const [showForm, setShowForm] = useState(true);
   const monthOptions = useMemo(buildMonthOptions, []);
   const [selectedMonth, setSelectedMonth] = useState(monthOptions[0].value);
-  const [messageApi, contextHolder] = message.useMessage();
 
   useEffect(() => {
     let cancelled = false;
@@ -516,7 +515,7 @@ export default function ExpensePage() {
           }
         }
       } catch {
-        if (!cancelled) messageApi.error("โหลดข้อมูลค่าใช้จ่ายไม่สำเร็จ");
+        if (!cancelled) alert.error("โหลดข้อมูลค่าใช้จ่ายไม่สำเร็จ");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -537,10 +536,10 @@ export default function ExpensePage() {
       try {
         const res = await fetch(`/api/expenses/${id}`, { method: "DELETE" });
         if (!res.ok) throw new Error();
-        messageApi.success("ลบรายการเรียบร้อยแล้ว");
+        alert.success("ลบรายการเรียบร้อยแล้ว");
       } catch {
         setExpenses(prev);
-        messageApi.error("ลบรายการไม่สำเร็จ");
+        alert.error("ลบรายการไม่สำเร็จ");
       }
     },
   );
@@ -571,11 +570,11 @@ export default function ExpensePage() {
       setExpenses((prev) =>
         editTarget ? prev.map((e) => (e.id === editTarget.id ? saved : e)) : [saved, ...prev]
       );
-      messageApi.success(editTarget ? "แก้ไขรายการเรียบร้อยแล้ว" : "บันทึกรายการเรียบร้อยแล้ว");
+      alert.success(editTarget ? "แก้ไขรายการเรียบร้อยแล้ว" : "บันทึกรายการเรียบร้อยแล้ว");
       setEditTarget(null);
       setShowForm(false);
     } catch {
-      messageApi.error("บันทึกรายการไม่สำเร็จ");
+      alert.error("บันทึกรายการไม่สำเร็จ");
     }
   };
 
@@ -627,7 +626,7 @@ export default function ExpensePage() {
   // --- Export รายจ่าย (CSV) ของเดือนที่กำลังดูอยู่ ---
   const handleExport = () => {
     if (monthExpenses.length === 0) {
-      messageApi.info("ไม่มีรายการค่าใช้จ่ายให้ Export ในเดือนนี้");
+      alert.info("ไม่มีรายการค่าใช้จ่ายให้ Export ในเดือนนี้");
       return;
     }
     const headers = ["วันที่", "รายการ", "หมวดหมู่", "จำนวนเงิน", "วิธีชำระ", "ผู้ขาย/ร้านค้า", "รายจ่ายประจำ", "มีใบเสร็จ", "หมายเหตุ"];
@@ -643,12 +642,11 @@ export default function ExpensePage() {
       e.note,
     ]);
     exportToCsv(`รายจ่าย_${selectedMonth}`, headers, rows);
-    messageApi.success(`Export รายจ่าย ${monthExpenses.length} รายการเรียบร้อยแล้ว`);
+    alert.success(`Export รายจ่าย ${monthExpenses.length} รายการเรียบร้อยแล้ว`);
   };
 
   return (
     <>
-      {contextHolder}
 
       {/* ===== Expense Content ===== */}
 

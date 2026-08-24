@@ -3,9 +3,10 @@
 import { useState, useMemo, useEffect } from "react";
 import {
   Button, Input, Select, Modal, Form, InputNumber,
-  DatePicker, Tag, Tooltip, Popconfirm, message,
+  DatePicker, Tag, Tooltip, Popconfirm,
   Progress, Empty, Divider, Switch, Checkbox,
 } from "antd";
+import { alert } from "@/lib/alert";
 import {
   PlusOutlined, CopyOutlined, EditOutlined,
   DeleteOutlined, SaveOutlined, PercentageOutlined,
@@ -439,7 +440,6 @@ export default function CouponPage() {
   const [typeFilter, setTypeFilter] = useState<string>("all");
   const [modalOpen, setModalOpen]   = useState(false);
   const [editTarget, setEditTarget] = useState<Coupon | null>(null);
-  const [messageApi, contextHolder] = message.useMessage();
 
   useEffect(() => {
     let cancelled = false;
@@ -460,7 +460,7 @@ export default function CouponPage() {
         );
         setOwnerId(owner?._id ?? usersJson.data[0]?._id ?? null);
       } catch {
-        if (!cancelled) messageApi.error("โหลดข้อมูลคูปองไม่สำเร็จ");
+        if (!cancelled) alert.error("โหลดข้อมูลคูปองไม่สำเร็จ");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -515,9 +515,9 @@ export default function CouponPage() {
       const json = await res.json();
       const saved = mapApiCoupon(json.data);
       setCoupons((prev) => editTarget ? prev.map((c) => c.id === editTarget.id ? saved : c) : [saved, ...prev]);
-      messageApi.success(editTarget ? "แก้ไขคูปองเรียบร้อยแล้ว" : "สร้างคูปองเรียบร้อยแล้ว");
+      alert.success(editTarget ? "แก้ไขคูปองเรียบร้อยแล้ว" : "สร้างคูปองเรียบร้อยแล้ว");
     } catch {
-      messageApi.error("บันทึกคูปองไม่สำเร็จ");
+      alert.error("บันทึกคูปองไม่สำเร็จ");
     }
     setModalOpen(false);
   };
@@ -528,10 +528,10 @@ export default function CouponPage() {
     try {
       const res = await fetch(`/api/promotions/${id}`, { method: "DELETE" });
       if (!res.ok) throw new Error();
-      messageApi.success("ลบคูปองเรียบร้อยแล้ว");
+      alert.success("ลบคูปองเรียบร้อยแล้ว");
     } catch {
       setCoupons(prev);
-      messageApi.error("ลบคูปองไม่สำเร็จ");
+      alert.error("ลบคูปองไม่สำเร็จ");
     }
   };
 
@@ -548,18 +548,17 @@ export default function CouponPage() {
       if (!res.ok) throw new Error();
     } catch {
       setCoupons(prev);
-      messageApi.error("อัปเดตสถานะไม่สำเร็จ");
+      alert.error("อัปเดตสถานะไม่สำเร็จ");
     }
   };
 
   const handleCopy = (code: string) => {
     navigator.clipboard?.writeText(code);
-    messageApi.success(`คัดลอกรหัส "${code}" แล้ว`);
+    alert.success(`คัดลอกรหัส "${code}" แล้ว`);
   };
 
   return (
     <>
-      {contextHolder}
 
       {/* ===== Coupon Content ===== */}
 

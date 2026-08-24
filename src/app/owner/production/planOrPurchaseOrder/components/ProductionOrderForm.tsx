@@ -10,8 +10,9 @@
 import { useState, useMemo, useCallback } from "react";
 import {
   Form, Input, InputNumber, Select, DatePicker,
-  Button, Divider, Tag, Popconfirm, Alert, message,
+  Button, Divider, Tag, Popconfirm, Alert,
 } from "antd";
+import { alert } from "@/lib/alert";
 import {
   PlusOutlined, MinusOutlined, SaveOutlined,
   PrinterOutlined, ExclamationCircleOutlined,
@@ -92,7 +93,6 @@ export default function ProductionOrderForm({ order, products, productRecipeMap,
   );
   const [sourceType, setSourceType] = useState<SourceType>(order?.source_type ?? "manual");
   const [submitting, setSubmitting] = useState(false);
-  const [messageApi, ctx]           = message.useMessage();
 
   // ─── Derived ──────────────────────────────────────────────────
 
@@ -139,7 +139,7 @@ export default function ProductionOrderForm({ order, products, productRecipeMap,
       const values = await form.validateFields();
       const validRows = rows.filter((r) => r.product_id && r.recipe_id);
       if (validRows.length === 0) {
-        messageApi.error("กรุณาเพิ่มสินค้าอย่างน้อย 1 รายการ");
+        alert.error("กรุณาเพิ่มสินค้าอย่างน้อย 1 รายการ");
         return;
       }
       setSubmitting(true);
@@ -155,7 +155,7 @@ export default function ProductionOrderForm({ order, products, productRecipeMap,
           }),
         });
         if (!res.ok) throw new Error();
-        messageApi.success("แก้ไขใบสั่งผลิตเรียบร้อย");
+        alert.success("แก้ไขใบสั่งผลิตเรียบร้อย");
         onSuccess?.(order!);
         return;
       }
@@ -209,10 +209,10 @@ export default function ProductionOrderForm({ order, products, productRecipeMap,
         items,
       };
 
-      messageApi.success("สร้างใบสั่งผลิตเรียบร้อย");
+      alert.success("สร้างใบสั่งผลิตเรียบร้อย");
       onSuccess?.(result);
     } catch {
-      messageApi.error("บันทึกใบสั่งผลิตไม่สำเร็จ");
+      alert.error("บันทึกใบสั่งผลิตไม่สำเร็จ");
     } finally {
       setSubmitting(false);
     }
@@ -232,10 +232,10 @@ export default function ProductionOrderForm({ order, products, productRecipeMap,
         }),
       });
       if (!res.ok) throw new Error();
-      messageApi.success(`อัปเดตสถานะเป็น "${PRODUCTION_STATUS_CONFIG[next].label}" แล้ว`);
+      alert.success(`อัปเดตสถานะเป็น "${PRODUCTION_STATUS_CONFIG[next].label}" แล้ว`);
       onSuccess?.(order);
     } catch {
-      messageApi.error("อัปเดตสถานะไม่สำเร็จ");
+      alert.error("อัปเดตสถานะไม่สำเร็จ");
     }
   };
 
@@ -246,7 +246,6 @@ export default function ProductionOrderForm({ order, products, productRecipeMap,
 
   return (
     <div>
-      {ctx}
 
       {/* ── Header ── */}
       <div className="flex items-start justify-between mb-5">

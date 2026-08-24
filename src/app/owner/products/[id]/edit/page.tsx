@@ -2,7 +2,8 @@
 
 import { useEffect, useState, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Empty, message } from "antd";
+import { Empty } from "antd";
+import { alert } from "@/lib/alert";
 import {
   ProductFormFields,
   ProductForm, OptionItem, ApiProduct,
@@ -20,7 +21,6 @@ export default function EditProductPage() {
   const [notFound, setNotFound] = useState(false);
   const [submitting, setSubmitting] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
-  const [messageApi, contextHolder] = message.useMessage();
 
   useEffect(() => {
     let cancelled = false;
@@ -43,7 +43,7 @@ export default function EditProductPage() {
         setForm(apiProductToForm(product));
         setImages(product.product_img ?? []);
       } catch {
-        if (!cancelled) messageApi.error("โหลดข้อมูลสินค้าไม่สำเร็จ");
+        if (!cancelled) alert.error("โหลดข้อมูลสินค้าไม่สำเร็จ");
       } finally {
         if (!cancelled) setLoading(false);
       }
@@ -73,7 +73,7 @@ export default function EditProductPage() {
     e.preventDefault();
     if (!form) return;
     if (!form.product_name_th || !form.product_name_eng || !form.category_id || !form.unit_id || !form.product_price) {
-      messageApi.error("กรุณากรอกข้อมูลที่จำเป็นให้ครบ (มีเครื่องหมาย *)");
+      alert.error("กรุณากรอกข้อมูลที่จำเป็นให้ครบ (มีเครื่องหมาย *)");
       return;
     }
     setSubmitting(true);
@@ -87,7 +87,7 @@ export default function EditProductPage() {
         await showProductSaveError(res);
         return;
       }
-      messageApi.success("บันทึกการแก้ไขเรียบร้อยแล้ว");
+      alert.success("บันทึกการแก้ไขเรียบร้อยแล้ว");
       router.push("/owner/products");
     } catch {
       await showProductSaveError(null);
@@ -106,7 +106,6 @@ export default function EditProductPage() {
 
   return (
     <>
-      {contextHolder}
       {/* ===== Edit Product Content ===== */}
 
       {/* Page header */}

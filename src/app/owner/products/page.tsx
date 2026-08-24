@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { message } from "antd";
+import { alert, confirmAlert } from "@/lib/alert";
 
 // --- Types ---
 
@@ -351,6 +351,33 @@ export default function ProductManagePage() {
     return () => { cancelled = true; };
   }, []);
 
+  // โหลดรูปสินค้าทีละชิ้นแบบ background หลังรายการหลัก (ที่ตัด product_img ออกแล้ว) โหลดเสร็จ
+  // กันหน้าโหลดช้าตอนมีสินค้าเยอะ — การ์ดแสดง emoji placeholder ไปก่อนแล้วค่อยสลับเป็นรูปจริงทีละใบ
+  useEffect(() => {
+    let cancelled = false;
+    const pending = products.filter((p) => p.product_img === undefined);
+    if (pending.length === 0) return;
+    (async () => {
+      await Promise.all(
+        pending.map(async (p) => {
+          try {
+            const res = await fetch(`/api/products/${p.id}`);
+            if (!res.ok || cancelled) return;
+            const json = await res.json();
+            const img = json.data?.product_img as string[] | undefined;
+            if (!cancelled) {
+              setProducts((prev) => prev.map((x) => (x.id === p.id ? { ...x, product_img: img ?? [] } : x)));
+            }
+          } catch {
+            // เงียบไว้ — แค่รูปนี้ยังไม่ขึ้น ไม่กระทบข้อมูลอื่น
+          }
+        })
+      );
+    })();
+    return () => { cancelled = true; };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [products.length]);
+
   const handleToggle = async (id: string) => {
     const target = products.find((p) => p.id === id);
     if (!target) return;
@@ -365,23 +392,23 @@ export default function ProductManagePage() {
       if (!res.ok) throw new Error();
     } catch {
       setProducts((prev) => prev.map((p) => (p.id === id ? { ...p, is_visible: !next } : p)));
-      message.error("อัปเดตการแสดงผลไม่สำเร็จ");
+      alert.error("อัปเดตการแสดงผลไม่สำเร็จ");
     }
   };
 
   const handleDelete = async (id: string) => {
     const target = products.find((p) => p.id === id);
     if (!target) return;
-    if (!window.confirm(`ลบสินค้า "${target.product_name_th}" ใช่หรือไม่?`)) return;
+    if (!(await confirmAlert(`ลบสินค้า "${target.product_name_th}" ใช่หรือไม่?`, { title: "ยืนยันการลบสินค้า", confirmText: "ลบสินค้า", danger: true }))) return;
     const prevProducts = products;
     setProducts((prev) => prev.filter((p) => p.id !== id));
     try {
       const res = await fetch(`/api/products/${id}`, { method: "DELETE" });
       if (!res.ok) throw new Error();
-      message.success("ลบสินค้าแล้ว");
+      alert.success("ลบสินค้าแล้ว");
     } catch {
       setProducts(prevProducts);
-      message.error("ลบสินค้าไม่สำเร็จ");
+      alert.error("ลบสินค้าไม่สำเร็จ");
     }
   };
 
@@ -448,13 +475,13 @@ export default function ProductManagePage() {
       ) : (
         <>
           {/* Category stat chips */}
-          <div className="flex flex-wrap gap-2 mb-5">
+          <div className="flex flex-wrap gap-3 mb-5 align-center justify-center">
             {categoryChips.map((cat) => (
               <button
                 key={cat.key}
                 type="button"
                 onClick={() => setCategory(cat.key)}
-                className={`text-left bg-white border rounded-xl px-3.5 py-3 min-w-[100px] transition-all ${
+                className={`text-left bg-white border rounded-xl px-3.5 py-3 min-w-[194px] transition-all ${
                   category === cat.key
                     ? "border-slate-700"
                     : "border-slate-100 hover:border-slate-300"
