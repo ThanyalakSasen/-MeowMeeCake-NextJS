@@ -986,6 +986,10 @@ export default function OrderInStorePage() {
             ขายหน้าร้านแบบรวดเร็ว ลูกค้าชำระเงินและรับสินค้าได้ทันที
           </p>
         </div>
+      </div>
+
+      {/* แถวเดียวกับช่องค้นหาสินค้า — Segmented อยู่เสมอไม่ว่าจะแท็บไหน ส่วนช่องค้นหา/หมวดหมู่โชว์เฉพาะแท็บขายหน้าร้าน */}
+      <div className="flex items-center gap-2 mb-3 flex-wrap">
         <Segmented
           size="middle"
           value={activeTab}
@@ -994,7 +998,50 @@ export default function OrderInStorePage() {
             { label: "ขายหน้าร้าน", value: "pos" },
             { label: `ประวัติวันนี้ (${orders.length})`, value: "history" },
           ]}
+          className="[&_.ant-segmented-item-selected]:!bg-brown-800 [&_.ant-segmented-item-selected_.ant-segmented-item-label]:!text-white"
         />
+        {activeTab === "pos" && (
+          <>
+            <Input
+              size="middle"
+              placeholder="ค้นหาสินค้า..."
+              prefix={<SearchOutlined className="text-slate-300" />}
+              value={productSearch}
+              onChange={(e) => setProductSearch(e.target.value)}
+              className="!w-56"
+              allowClear
+            />
+            <div className="flex items-center gap-1.5 flex-wrap">
+              {bundles.length > 0 && (
+                <button
+                  type="button"
+                  onClick={() => setCategoryFilter(BUNDLE_FILTER_KEY)}
+                  className={`text-xs px-3 py-1.5 rounded-full border transition-colors flex items-center gap-1 ${
+                    categoryFilter === BUNDLE_FILTER_KEY
+                      ? "bg-rose-500 border-rose-500 text-white"
+                      : "bg-white border-rose-200 text-rose-500 hover:border-rose-300"
+                  }`}
+                >
+                  🎁 แพ็กเกจ
+                </button>
+              )}
+              {categories.map((c) => (
+                <button
+                  key={c}
+                  type="button"
+                  onClick={() => setCategoryFilter(c)}
+                  className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${
+                    categoryFilter === c
+                      ? "bg-brown-800 border-brown-800 text-white"
+                      : "bg-white border-slate-200 text-slate-500 hover:border-slate-300"
+                  }`}
+                >
+                  {c === "all" ? "ทั้งหมด" : c}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
       </div>
 
       {loading ? (
@@ -1003,47 +1050,6 @@ export default function OrderInStorePage() {
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-4 items-start">
           {/* ฝั่งซ้าย: เลือกสินค้า */}
           <div>
-            <div className="flex items-center gap-2 mb-3 flex-wrap">
-              <Input
-                size="middle"
-                placeholder="ค้นหาสินค้า..."
-                prefix={<SearchOutlined className="text-slate-300" />}
-                value={productSearch}
-                onChange={(e) => setProductSearch(e.target.value)}
-                className="!w-56"
-                allowClear
-              />
-              <div className="flex items-center gap-1.5 flex-wrap">
-                {bundles.length > 0 && (
-                  <button
-                    type="button"
-                    onClick={() => setCategoryFilter(BUNDLE_FILTER_KEY)}
-                    className={`text-xs px-3 py-1.5 rounded-full border transition-colors flex items-center gap-1 ${
-                      categoryFilter === BUNDLE_FILTER_KEY
-                        ? "bg-rose-500 border-rose-500 text-white"
-                        : "bg-white border-rose-200 text-rose-500 hover:border-rose-300"
-                    }`}
-                  >
-                    🎁 แพ็กเกจ
-                  </button>
-                )}
-                {categories.map((c) => (
-                  <button
-                    key={c}
-                    type="button"
-                    onClick={() => setCategoryFilter(c)}
-                    className={`text-xs px-3 py-1.5 rounded-full border transition-colors ${
-                      categoryFilter === c
-                        ? "bg-brown-800 border-brown-800 text-white"
-                        : "bg-white border-slate-200 text-slate-500 hover:border-slate-300"
-                    }`}
-                  >
-                    {c === "all" ? "ทั้งหมด" : c}
-                  </button>
-                ))}
-              </div>
-            </div>
-
             {categoryFilter === BUNDLE_FILTER_KEY ? (
               bundles.length === 0 ? (
                 <div className="bg-white border border-slate-100 rounded-xl">
