@@ -11,8 +11,10 @@ import {
 import dayjs from "dayjs";
 import type { ColumnsType } from "antd/es/table";
 import { formatCurrency } from "@/types/orderTypes";
-import { isInstoreChannel, isPromotionCurrentlyValid, calcPromotionDiscount } from "@/lib/promotionChannel";
+import { calcPromotionDiscount } from "@/lib/promotionChannel";
 import { alert } from "@/lib/alert";
+import { usePermission } from "@/app/components/PermissionsContext";
+import LoadingSpin from "@/app/components/LoadingSpin";
 
 // ==============================================
 // คำสั่งซื้อหน้าร้าน (POS) — ขายหน้าร้านแบบรวดเร็ว + ประวัติคำสั่งซื้อวันนี้
@@ -118,71 +120,8 @@ interface PromotionOption {
   used_count: number;
 }
 
-// --- API mapping ---
-// เฉพาะสินค้าพร้อมขายหน้าร้าน (product_type: "ready" — ไม่รวมพรีออเดอร์ที่ต้องใช้เวลาผลิต)
-
 // ค่าพิเศษของ categoryFilter ที่หมายถึง "กำลังดูแพ็กเกจ" แทนที่จะกรองตามหมวดสินค้าปกติ
 const BUNDLE_FILTER_KEY = "__bundles__";
-
-const GRADIENTS: [string, string][] = [
-  ["#fce7f3", "#f9a8d4"], ["#dbeafe", "#93c5fd"], ["#d1fae5", "#6ee7b7"],
-  ["#fef9c3", "#fcd34d"], ["#fef3c7", "#fde68a"], ["#ede9fe", "#c4b5fd"],
-];
-function hashStr(s: string): number { let h = 0; for (const c of s) h = (h * 31 + c.charCodeAt(0)) >>> 0; return h; }
-function emojiFor(category: string): string {
-  if (category.includes("ขนมปัง") || category.includes("ซาวโดว์")) return "🍞";
-  if (category.includes("คัพเค้ก")) return "🧁";
-  if (category.includes("เค้ก")) return "🎂";
-  return "🍰";
-}
-
-interface RawApiProduct {
-  _id: string; product_name_th: string; category_id: string;
-  product_type: "ready" | "preorder"; product_price: number; product_stock_quantity: number | null;
-  product_img?: string[] | null;
-}
-function mapApiProduct(raw: RawApiProduct, catMap: Map<string, string>): CatalogProduct {
-  const category = catMap.get(raw.category_id) ?? "อื่นๆ";
-  return {
-    id: raw._id,
-    name: raw.product_name_th,
-    category,
-    price: raw.product_price,
-    unit: "ชิ้น",
-    emoji: emojiFor(category),
-    gradient: GRADIENTS[hashStr(raw._id) % GRADIENTS.length],
-    stock: raw.product_stock_quantity ?? 0,
-    imageUrl: raw.product_img?.[0] ?? null,
-  };
-}
-
-interface RawApiOrder {
-  _id: string; order_no: string; created_at: string; order_status: InStoreStatus | string;
-  subtotal: number; discount_amount: number; total_amount: number; user_id: string;
-  delivery_address?: { recipient_name: string } | null;
-}
-interface RawApiOrderItem { order_id: string; product_snapshot: { product_name_th: string }; quantity: number; unit_price: number }
-interface RawApiPayment { order_id: string | null; status: string; promptpay_ref?: string | null }
-interface RawApiUser { _id: string; email?: string }
-
-function mapApiOrder(
-  raw: RawApiOrder, items: InStoreOrderItem[], payment: RawApiPayment | undefined, userMap: Map<string, RawApiUser>
-): InStoreOrder {
-  return {
-    id: raw._id,
-    orderNo: raw.order_no,
-    createdAt: raw.created_at,
-    customerName: raw.delivery_address?.recipient_name ?? userMap.get(raw.user_id)?.email ?? "ลูกค้าหน้าร้าน",
-    items,
-    subtotal: raw.subtotal,
-    discount: raw.discount_amount,
-    totalAmount: raw.total_amount,
-    // Payment model ไม่มี field แยกเก็บวิธีชำระ — ใช้ promptpay_ref เป็นตัวบ่งชี้ว่าจ่ายผ่าน QR
-    paymentMethod: payment?.promptpay_ref ? "qr" : "cash",
-    status: raw.order_status === "cancelled" ? "cancelled" : "completed",
-    cashier: "พนักงานขาย",
-  };
-}
 
 // --- Product picker (ฝั่งซ้าย) ---
 
@@ -298,6 +237,7 @@ function CartPanel({
   onChangePromotion: (id: string | null) => void;
   onConfirm: () => void;
 }) {
+  const { create: canCreate } = usePermission("orders");
   const belowMinOrder = !!selectedPromotion?.min_order_amount && subtotal < selectedPromotion.min_order_amount;
   return (
     <div className="bg-white border border-slate-100 rounded-xl flex flex-col h-fit sticky top-4">
@@ -416,14 +356,18 @@ function CartPanel({
             label: PAYMENT_METHOD_CONFIG[m].label, value: m,
           }))}
         />
-        <Button
-          type="primary"
-          disabled={cart.length === 0}
-          className="!h-9 !bg-brown-800 !border-brown-800 hover:!bg-brown-900 disabled:!bg-slate-200"
-          onClick={onConfirm}
-        >
-          ยืนยันคำสั่งซื้อ · {formatCurrency(total)}
-        </Button>
+        {canCreate ? (
+          <Button
+            type="primary"
+            disabled={cart.length === 0}
+            className="!h-9 !bg-brown-800 !border-brown-800 hover:!bg-brown-900 disabled:!bg-slate-200"
+            onClick={onConfirm}
+          >
+            ยืนยันคำสั่งซื้อ · {formatCurrency(total)}
+          </Button>
+        ) : (
+          <p className="text-xs text-slate-400 text-center">คุณไม่มีสิทธิ์สร้างออเดอร์ — ติดต่อเจ้าของร้าน</p>
+        )}
       </div>
     </div>
   );
@@ -434,6 +378,7 @@ function CartPanel({
 function OrderDetailDrawer({ order, open, onClose, onCancel }: {
   order: InStoreOrder | null; open: boolean; onClose: () => void; onCancel: (order: InStoreOrder) => void;
 }) {
+  const { update: canUpdate } = usePermission("orders");
   if (!order) return null;
   return (
     <Drawer title={`รายละเอียดออเดอร์ ${order.orderNo}`} open={open} onClose={onClose} size={380}>
@@ -490,7 +435,7 @@ function OrderDetailDrawer({ order, open, onClose, onCancel }: {
           <span className="text-lg font-bold text-brown-800">{formatCurrency(order.totalAmount)}</span>
         </div>
 
-        {order.status !== "cancelled" && (
+        {order.status !== "cancelled" && canUpdate && (
           <Popconfirm
             title="ยกเลิกออเดอร์นี้?"
             description="สต็อกสินค้าที่ตัดไปจะถูกคืนกลับให้อัตโนมัติ"
@@ -508,6 +453,7 @@ function OrderDetailDrawer({ order, open, onClose, onCancel }: {
 // --- Main page ---
 
 export default function OrderInStorePage() {
+  const { update: canUpdateOrders } = usePermission("orders");
   const [activeTab, setActiveTab] = useState<"pos" | "history">("pos");
   const [loading, setLoading] = useState(true);
 
@@ -533,105 +479,31 @@ export default function OrderInStorePage() {
   const [walkInUserId, setWalkInUserId] = useState<string | null>(null);
 
 
+  // โหลดข้อมูลทั้งหน้าด้วย API เดียว — เดิมยิง 9 เส้นพร้อมกัน (products, product-categories,
+  // orders, order-items, payments, users, roles, promotions, bundles) ทำให้หน้าโหลดช้าเพราะรอ
+  // round-trip ครบทั้ง 9 เส้น ย้าย join/กรองทั้งหมดไปทำฝั่ง server แล้ว (ดู
+  // src/app/api/reports/order-in-store/route.ts) เหลือแค่ fetch เดียวได้ข้อมูลที่พร้อมใช้เลย
   useEffect(() => {
     let cancelled = false;
     (async () => {
-    setLoading(true);
-    try {
-      const [prodRes, catRes, orderRes, itemRes, paymentRes, userRes, roleRes, promoRes, bundleRes] = await Promise.all([
-        fetch("/api/products?limit=200"),
-        fetch("/api/product-categories?limit=100"),
-        fetch("/api/orders?limit=200"),
-        fetch("/api/order-items?limit=200"),
-        fetch("/api/payments?limit=200"),
-        fetch("/api/users?limit=200"),
-        fetch("/api/roles?limit=50"),
-        fetch("/api/promotions?limit=200"),
-        fetch("/api/bundles?limit=100"),
-      ]);
-      if (![prodRes, catRes, orderRes, itemRes, paymentRes, userRes, roleRes, promoRes, bundleRes].every((r) => r.ok)) throw new Error();
-      const [prodJson, catJson, orderJson, itemJson, paymentJson, userJson, roleJson, promoJson, bundleJson] = await Promise.all([
-        prodRes.json(), catRes.json(), orderRes.json(), itemRes.json(), paymentRes.json(), userRes.json(), roleRes.json(), promoRes.json(), bundleRes.json(),
-      ]);
-
-      const catMap = new Map<string, string>(catJson.data.map((c: { _id: string; product_category_name: string }) => [c._id, c.product_category_name]));
-      setCatalog(
-        prodJson.data
-          .filter((p: RawApiProduct) => p.product_type === "ready")
-          .map((p: RawApiProduct) => mapApiProduct(p, catMap))
-      );
-
-      const userMap = new Map<string, RawApiUser>(userJson.data.map((u: RawApiUser) => [u._id, u]));
-      const paymentByOrder = new Map<string, RawApiPayment>(
-        paymentJson.data.filter((p: RawApiPayment) => p.order_id).map((p: RawApiPayment) => [p.order_id as string, p])
-      );
-      const itemsByOrder = new Map<string, InStoreOrderItem[]>();
-      for (const it of itemJson.data as RawApiOrderItem[]) {
-        itemsByOrder.set(it.order_id, [
-          ...(itemsByOrder.get(it.order_id) ?? []),
-          { name: it.product_snapshot.product_name_th, qty: it.quantity, unit: "ชิ้น", price: it.unit_price },
-        ]);
+      setLoading(true);
+      try {
+        const res = await fetch("/api/reports/order-in-store");
+        if (!res.ok) throw new Error();
+        const json = await res.json();
+        if (cancelled) return;
+        setCatalog(json.data.catalog);
+        setOrders(json.data.orders);
+        setPromotions(json.data.promotions);
+        setBundles(json.data.bundles);
+        setWalkInUserId(json.data.walkInUserId);
+      } catch {
+        if (!cancelled) alert.error("โหลดข้อมูลไม่สำเร็จ");
+      } finally {
+        if (!cancelled) setLoading(false);
       }
-      // ตีความ "ขายหน้าร้าน" = ออเดอร์ประเภท takeaway ทั้งหมด (schema จริงไม่มี field แยกช่องทางขาย)
-      const takeawayOrders = (orderJson.data as (RawApiOrder & { order_type: string })[]).filter((o) => o.order_type === "takeaway");
-      setOrders(
-        takeawayOrders
-          .map((o) => mapApiOrder(o, itemsByOrder.get(o._id) ?? [], paymentByOrder.get(o._id), userMap))
-          .sort((a, b) => dayjs(b.createdAt).valueOf() - dayjs(a.createdAt).valueOf())
-      );
-
-      // ผู้ใช้ default สำหรับผูกกับออเดอร์ walk-in — ใช้บัญชีลูกค้าคนแรกที่มี ถ้าไม่มีค่อย fallback เป็นเจ้าของร้าน
-      const customerUser = userJson.data.find((u: { _id: string; role_id: string }) =>
-        roleJson.data.find((r: { _id: string; role_type: string }) => r._id === u.role_id && r.role_type === "customer")
-      );
-      setWalkInUserId(customerUser?._id ?? userJson.data[0]?._id ?? null);
-
-      // เฉพาะโปรโมชันที่เปิดใช้กับ "หน้าร้าน" และยังใช้ได้จริงตอนนี้ (อยู่ในช่วงวันที่ + ยังไม่เต็มโควตา)
-      interface RawApiPromotion {
-        _id: string; promotion_code: string; promotion_name: string;
-        discount_type: "Percentage" | "Amount" | "FreeShipping"; discount_value: number;
-        min_order_amount?: number | null; max_discount_amount?: number | null;
-        applicable_channels?: string[]; is_active?: boolean;
-        start_date?: string | null; end_date?: string | null;
-        usage_limit?: number | null; used_count?: number;
-      }
-      setPromotions(
-        (promoJson.data as RawApiPromotion[])
-          .filter((p) => isInstoreChannel(p.applicable_channels) && p.discount_type !== "FreeShipping" && isPromotionCurrentlyValid(p))
-          .map((p) => ({
-            id: p._id, code: p.promotion_code, name: p.promotion_name,
-            discount_type: p.discount_type, discount_value: p.discount_value,
-            min_order_amount: p.min_order_amount ?? null, max_discount_amount: p.max_discount_amount ?? null,
-            used_count: p.used_count ?? 0,
-          }))
-      );
-
-      // เฉพาะแพ็กเกจที่เปิดใช้งานและยังไม่หมดเขต
-      interface RawApiBundleItem { product_id: string; name: string; unit_price: number; qty: number }
-      interface RawApiBundle {
-        _id: string; name: string; tagline?: string; items: RawApiBundleItem[];
-        original_price: number; bundle_price: number; end_date?: string | null;
-        is_active?: boolean; gradient_from?: string; gradient_to?: string; sold_count?: number;
-      }
-      setBundles(
-        (bundleJson.data as RawApiBundle[])
-          .filter((b) => b.is_active !== false && (!b.end_date || dayjs(b.end_date).isAfter(dayjs())) && b.items.length > 0)
-          .map((b) => ({
-            id: b._id, name: b.name, tagline: b.tagline ?? "",
-            items: b.items.map((it) => ({ productId: it.product_id, name: it.name, unitPrice: it.unit_price, qty: it.qty })),
-            originalPrice: b.original_price, bundlePrice: b.bundle_price,
-            gradientFrom: b.gradient_from ?? "#f9a8d4", gradientTo: b.gradient_to ?? "#c084fc",
-            soldCount: b.sold_count ?? 0,
-          }))
-      );
-    } catch {
-      if (!cancelled) alert.error("โหลดข้อมูลไม่สำเร็จ");
-    } finally {
-      if (!cancelled) setLoading(false);
-    }
     })();
     return () => { cancelled = true; };
-    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
   // โหลดรูปสินค้าทีละชิ้นแบบ background หลังรายการหลัก (ที่ตัด product_img ออกแล้ว) โหลดเสร็จ
@@ -972,8 +844,8 @@ export default function OrderInStorePage() {
   const rowActions: DataTableAction<InStoreOrder>[] = [
     { key: "view", icon: <EyeOutlined />, tooltip: "ดูรายละเอียด",
       onClick: (r) => { setSelectedOrderId(r.id); setDrawerOpen(true); } },
-    { key: "cancel", icon: <CloseOutlined />, tooltip: "ยกเลิกออเดอร์", danger: true,
-      hidden: (r) => r.status === "cancelled", onClick: (r) => cancelOrder(r) },
+    ...(canUpdateOrders ? [{ key: "cancel", icon: <CloseOutlined />, tooltip: "ยกเลิกออเดอร์", danger: true,
+      hidden: (r: InStoreOrder) => r.status === "cancelled", onClick: (r: InStoreOrder) => cancelOrder(r) }] : []),
   ];
 
   return (
@@ -1045,7 +917,7 @@ export default function OrderInStorePage() {
       </div>
 
       {loading ? (
-        <div className="py-16 text-center text-sm text-slate-400">กำลังโหลดข้อมูล...</div>
+        <LoadingSpin />
       ) : activeTab === "pos" ? (
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_320px] gap-4 items-start">
           {/* ฝั่งซ้าย: เลือกสินค้า */}

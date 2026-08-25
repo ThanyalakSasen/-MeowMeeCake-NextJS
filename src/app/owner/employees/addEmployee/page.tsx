@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { alert } from "@/lib/alert";
+import { useRequirePermission } from "@/app/components/PermissionsContext";
 import { useStaffRoles } from "../useStaffRoles";
 
 // --- Types ---
@@ -195,6 +196,7 @@ function ToggleRow({
 // --- Main Page ---
 
 export default function AddEmployeePage() {
+  useRequirePermission("employees", "create");
   const router = useRouter();
   const { roles, rolesLoading, rolesError } = useStaffRoles();
 

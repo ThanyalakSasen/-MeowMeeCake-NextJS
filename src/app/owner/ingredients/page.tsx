@@ -2,6 +2,7 @@
 
 import { useState, useMemo, useEffect } from "react";
 import DataTable, { DataTableAction } from "@/app/components/table";
+import { usePermission } from "@/app/components/PermissionsContext";
 import {
   Button,
   Modal,
@@ -181,7 +182,7 @@ function IngredientFormModal({
           editTarget
             ? {
                 name: editTarget.name,
-                emoji: editTarget.emoji,
+                // emoji: editTarget.emoji,
                 category: editTarget.category,
                 unit: editTarget.unit,
                 minQty: editTarget.minQty,
@@ -204,9 +205,9 @@ function IngredientFormModal({
           >
             <Input placeholder="เช่น แป้งสาลี, ไข่ไก่" />
           </Form.Item>
-          <Form.Item name="emoji" label="Emoji">
+          {/* <Form.Item name="emoji" label="Emoji">
             <Input placeholder="เช่น 🌾 🥚 🧈" />
-          </Form.Item>
+          </Form.Item> */}
         </div>
         <div className="grid grid-cols-2 gap-3">
           <Form.Item
@@ -263,6 +264,7 @@ function IngredientFormModal({
 
 // --- Main Page ---
 export default function IngredientManagePage() {
+  const { create: canCreate, update: canUpdate, delete: canDelete } = usePermission("ingredients");
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [loading, setLoading] = useState(true);
   const [categories, setCategories] = useState<{ id: string; name: string }[]>([]);
@@ -500,22 +502,22 @@ export default function IngredientManagePage() {
   ];
 
   const rowActions: DataTableAction<Ingredient>[] = [
-    {
+    ...(canUpdate ? [{
       key: "edit",
       icon: <EditOutlined />,
       tooltip: "แก้ไข",
-      onClick: (r) => {
+      onClick: (r: Ingredient) => {
         setEditTarget(r);
         setFormOpen(true);
       },
-    },
-    {
+    }] : []),
+    ...(canDelete ? [{
       key: "delete",
       icon: <DeleteOutlined />,
       tooltip: "ลบ",
       danger: true,
-      onClick: (r) => handleDelete(r.id),
-    },
+      onClick: (r: Ingredient) => handleDelete(r.id),
+    }] : []),
   ];
 
   return (
@@ -530,17 +532,19 @@ export default function IngredientManagePage() {
             รายการวัตถุดิบทั้งหมด {ingredients.length} รายการ
           </p>
         </div>
-        <Button
-          type="primary"
-          icon={<PlusOutlined />}
-          onClick={() => {
-            setEditTarget(null);
-            setFormOpen(true);
-          }}
-          className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs !h-8"
-        >
-          เพิ่มวัตถุดิบ
-        </Button>
+        {canCreate && (
+          <Button
+            type="primary"
+            icon={<PlusOutlined />}
+            onClick={() => {
+              setEditTarget(null);
+              setFormOpen(true);
+            }}
+            className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs !h-8"
+          >
+            เพิ่มวัตถุดิบ
+          </Button>
+        )}
       </div>
       <div className="grid grid-cols-5 gap-2 mb-5">
         {(

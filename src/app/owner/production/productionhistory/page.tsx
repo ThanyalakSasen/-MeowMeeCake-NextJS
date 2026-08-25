@@ -2,11 +2,12 @@
 
 import { useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
-import { Select, Tag, Progress, Empty, Spin } from "antd";
+import { Select, Tag, Progress, Empty } from "antd";
 import type { ColumnsType } from "antd/es/table";
 import dayjs from "dayjs";
 
 import DataTable, { DataTableAction } from "@/app/components/table";
+import LoadingSpin from "@/app/components/LoadingSpin";
 import { EyeOutlined } from "@ant-design/icons";
 import { useProductionData } from "../useProductionData";
 import {
@@ -134,7 +135,7 @@ export default function ProductionHistoryPage() {
         </div>
       </div>
 
-      {loading && <div className="py-16 text-center text-sm text-slate-400">กำลังโหลดข้อมูล...</div>}
+      {loading && <LoadingSpin />}
 
       {/* Stat cards */}
       <div className="grid grid-cols-3 gap-3 mb-5">

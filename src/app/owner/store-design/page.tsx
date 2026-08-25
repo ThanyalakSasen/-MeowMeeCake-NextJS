@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import LoadingSpin from "@/app/components/LoadingSpin";
 import {
   Button,
   Modal,
@@ -610,7 +611,7 @@ export default function StoreDesignPage() {
 
       {/* Banner Grid */}
       {loading ? (
-        <div className="py-16 text-center text-sm text-slate-400">กำลังโหลดข้อมูลแบนเนอร์...</div>
+        <LoadingSpin />
       ) : filtered.length === 0 ? (
         <Empty description="ไม่พบแบนเนอร์ที่ตรงกับเงื่อนไข" className="py-16" />
       ) : (

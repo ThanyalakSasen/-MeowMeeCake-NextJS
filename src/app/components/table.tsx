@@ -4,6 +4,7 @@ import { useState, useMemo } from "react";
 import { Table, Input, Empty, Button } from "antd";
 import type { ColumnsType, TableProps } from "antd/es/table";
 import { SearchOutlined } from "@ant-design/icons";
+import LoadingSpin from "@/app/components/LoadingSpin";
 
 // ==============================================
 // Generic DataTable Component
@@ -155,8 +156,11 @@ export default function DataTable<T extends { id: string | number }>({
         </div>
       )}
 
-      {/* Table / Empty state */}
-      {filteredData.length === 0 ? (
+      {/* Table / Loading / Empty state — เช็ค loading ก่อน empty เสมอ ไม่งั้นตอนข้อมูลยังไม่มา
+          (filteredData ว่างเพราะยังโหลดไม่เสร็จ ไม่ใช่เพราะไม่มีข้อมูลจริง) จะโชว์ Empty ผิดๆ แทนที่จะโชว์ spinner */}
+      {loading && filteredData.length === 0 ? (
+        <LoadingSpin className="py-12" />
+      ) : filteredData.length === 0 ? (
         <Empty description={emptyText} className="py-12" />
       ) : (
         <Table<T>

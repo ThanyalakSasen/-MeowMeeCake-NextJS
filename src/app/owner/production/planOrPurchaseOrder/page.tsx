@@ -7,6 +7,7 @@ import { PlusOutlined, EditOutlined } from "@ant-design/icons";
 import type { ColumnsType } from "antd/es/table";
 
 import DataTable, { DataTableAction } from "@/app/components/table";
+import { usePermission } from "@/app/components/PermissionsContext";
 import ProductionOrderForm from "./components/ProductionOrderForm";
 import { useProductionData } from "../useProductionData";
 import {
@@ -65,6 +66,7 @@ function StatusStats({
 
 // --- Main Page ---
 export default function PlanOrPurchaseOrderPage() {
+  const { create: canCreate } = usePermission("production");
   const router = useRouter();
   const { orders, products, recipes, staff, rounds, loading, refetch } = useProductionData();
   const [statusFilter, setStatusFilter] = useState<ProductionStatus | "all">("all");
@@ -126,10 +128,12 @@ export default function PlanOrPurchaseOrderPage() {
           <h1 className="text-base font-semibold text-brown-800">แผนการผลิต / ใบสั่งผลิต</h1>
           <p className="text-xs text-slate-400 mt-0.5">จัดการใบสั่งผลิตทั้งหมด {orders.length} รายการ</p>
         </div>
-        <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateOpen(true)}
-          className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs !h-8">
-          สร้างใบสั่งผลิต
-        </Button>
+        {canCreate && (
+          <Button type="primary" icon={<PlusOutlined />} onClick={() => setCreateOpen(true)}
+            className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs !h-8">
+            สร้างใบสั่งผลิต
+          </Button>
+        )}
       </div>
 
       <StatusStats orders={orders} selected={statusFilter} onSelect={setStatusFilter} />

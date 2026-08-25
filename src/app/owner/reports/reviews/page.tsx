@@ -1,8 +1,10 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { Empty, Rate, Select, Switch, Popconfirm, Button, Spin } from "antd";
+import { Empty, Rate, Select, Switch, Popconfirm, Button } from "antd";
 import { alert } from "@/lib/alert";
+import { usePermission } from "@/app/components/PermissionsContext";
+import LoadingSpin from "@/app/components/LoadingSpin";
 import { DeleteOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
@@ -76,6 +78,7 @@ function RatingBar({ star, count, max }: { star: number; count: number; max: num
 }
 
 export default function ReviewsReportPage() {
+  const { update: canUpdate, delete: canDelete } = usePermission("reports");
   const [reviews, setReviews] = useState<Review[]>([]);
   const [loading, setLoading] = useState(true);
   const [ratingFilter, setRatingFilter] = useState<RatingFilter>("all");
@@ -153,7 +156,7 @@ export default function ReviewsReportPage() {
   };
 
   if (loading) {
-    return <div className="py-16 text-center"><Spin /></div>;
+    return <LoadingSpin />;
   }
 
   return (
@@ -229,18 +232,21 @@ export default function ReviewsReportPage() {
                   <Switch
                     size="small"
                     checked={r.isVisible}
+                    disabled={!canUpdate}
                     onChange={() => toggleVisible(r)}
                     className={r.isVisible ? "!bg-brown-800" : ""}
                     aria-label={`แสดง/ซ่อนรีวิวของ ${r.userName}`}
                   />
-                  <Popconfirm
-                    title="ลบรีวิวนี้?"
-                    description="รีวิวนี้จะถูกลบถาวร"
-                    onConfirm={() => deleteReview(r)}
-                    okText="ลบ" cancelText="ยกเลิก" okButtonProps={{ danger: true }}
-                  >
-                    <Button size="small" danger icon={<DeleteOutlined />} className="!text-xs !h-6" />
-                  </Popconfirm>
+                  {canDelete && (
+                    <Popconfirm
+                      title="ลบรีวิวนี้?"
+                      description="รีวิวนี้จะถูกลบถาวร"
+                      onConfirm={() => deleteReview(r)}
+                      okText="ลบ" cancelText="ยกเลิก" okButtonProps={{ danger: true }}
+                    >
+                      <Button size="small" danger icon={<DeleteOutlined />} className="!text-xs !h-6" />
+                    </Popconfirm>
+                  )}
                 </div>
               </div>
             </div>

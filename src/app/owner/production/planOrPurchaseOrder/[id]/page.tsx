@@ -2,7 +2,8 @@
 
 import { useMemo } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { Empty, Spin } from "antd";
+import { Empty } from "antd";
+import LoadingSpin from "@/app/components/LoadingSpin";
 
 import ProductionOrderForm from "../components/ProductionOrderForm";
 import { useProductionData } from "../../useProductionData";
@@ -19,7 +20,7 @@ export default function ProductionOrderDetailPage() {
   for (const r of recipes) productRecipeMap[r.product_id] = r;
 
   if (loading) {
-    return <div className="py-16 text-center"><Spin /></div>;
+    return <LoadingSpin />;
   }
 
   if (!order) {

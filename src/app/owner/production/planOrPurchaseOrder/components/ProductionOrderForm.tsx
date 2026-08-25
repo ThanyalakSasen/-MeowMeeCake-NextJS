@@ -13,6 +13,7 @@ import {
   Button, Divider, Tag, Popconfirm, Alert,
 } from "antd";
 import { alert } from "@/lib/alert";
+import { usePermission } from "@/app/components/PermissionsContext";
 import {
   PlusOutlined, MinusOutlined, SaveOutlined,
   PrinterOutlined, ExclamationCircleOutlined,
@@ -75,7 +76,9 @@ function StockBadge({ current, required }: { current: number; required: number }
 // ─── Main Component ────────────────────────────────────────────
 
 export default function ProductionOrderForm({ order, products, productRecipeMap, staff, rounds, onSuccess, onCancel, onPrint }: Props) {
+  const { create: canCreate, update: canUpdate } = usePermission("production");
   const isEdit   = !!order;
+  const canSubmit = isEdit ? canUpdate : canCreate;
   const isFinal  = isEdit && isFinalStatus(order!.production_status);
   const [form]   = Form.useForm();
   const [rows, setRows]           = useState<IItemRow[]>(
@@ -506,14 +509,14 @@ export default function ProductionOrderForm({ order, products, productRecipeMap,
 
           <div className="flex gap-2">
             {/* เลื่อนสถานะ */}
-            {isEdit && nextSt && !isFinal && (
+            {isEdit && nextSt && !isFinal && canUpdate && (
               <Button className="!text-xs !h-8" onClick={handleAdvanceStatus}>
                 → {PRODUCTION_STATUS_CONFIG[nextSt].label}
               </Button>
             )}
 
             {/* บันทึก */}
-            {!isFinal && (
+            {!isFinal && canSubmit && (
               <Button
                 type="primary"
                 icon={<SaveOutlined />}

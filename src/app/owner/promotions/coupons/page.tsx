@@ -7,6 +7,8 @@ import {
   Progress, Empty, Divider, Switch, Checkbox,
 } from "antd";
 import { alert } from "@/lib/alert";
+import { usePermission } from "@/app/components/PermissionsContext";
+import LoadingSpin from "@/app/components/LoadingSpin";
 import {
   PlusOutlined, CopyOutlined, EditOutlined,
   DeleteOutlined, SaveOutlined, PercentageOutlined,
@@ -168,6 +170,7 @@ function CouponCard({
   onToggle: (id: string) => void;
   onCopy:   (code: string) => void;
 }) {
+  const { update: canUpdate, delete: canDelete } = usePermission("promotions");
   const statusCfg = STATUS_CONFIG[coupon.status];
   const typeCfg   = DISCOUNT_TYPE_CONFIG[coupon.discountType];
   const pct       = usagePct(coupon);
@@ -192,17 +195,19 @@ function CouponCard({
                   className="!text-slate-400 hover:!text-slate-700 !w-6 !h-6"
                   onClick={() => onCopy(coupon.code)} />
               </Tooltip>
-              {!isExpired && (
+              {!isExpired && canUpdate && (
                 <Button type="text" size="small" icon={<EditOutlined />}
                   className="!text-slate-400 hover:!text-slate-700 !w-6 !h-6"
                   onClick={() => onEdit(coupon)} />
               )}
-              <Popconfirm title="ลบคูปองนี้?" description="คูปองจะถูกลบถาวร"
-                onConfirm={() => onDelete(coupon.id)} okText="ลบ" cancelText="ยกเลิก"
-                okButtonProps={{ danger: true }}>
-                <Button type="text" size="small" icon={<DeleteOutlined />}
-                  className="!text-slate-400 hover:!text-red-500 !w-6 !h-6" />
-              </Popconfirm>
+              {canDelete && (
+                <Popconfirm title="ลบคูปองนี้?" description="คูปองจะถูกลบถาวร"
+                  onConfirm={() => onDelete(coupon.id)} okText="ลบ" cancelText="ยกเลิก"
+                  okButtonProps={{ danger: true }}>
+                  <Button type="text" size="small" icon={<DeleteOutlined />}
+                    className="!text-slate-400 hover:!text-red-500 !w-6 !h-6" />
+                </Popconfirm>
+              )}
             </div>
           </div>
 
@@ -268,7 +273,7 @@ function CouponCard({
         <Switch
           size="small"
           checked={coupon.isActive}
-          disabled={isExpired}
+          disabled={isExpired || !canUpdate}
           onChange={() => onToggle(coupon.id)}
           className={coupon.isActive ? "!bg-brown-800" : ""}
           aria-label={`Toggle ${coupon.code}`}
@@ -432,6 +437,7 @@ function CouponFormModal({
 
 // --- Main Page ---
 export default function CouponPage() {
+  const { create: canCreate } = usePermission("promotions");
   const [coupons, setCoupons] = useState<Coupon[]>([]);
   const [loading, setLoading] = useState(true);
   const [ownerId, setOwnerId] = useState<string | null>(null);
@@ -568,10 +574,12 @@ export default function CouponPage() {
           <h1 className="text-base font-semibold text-brown-800">คูปอง / ส่วนลด</h1>
           <p className="text-xs text-slate-400 mt-0.5">สร้างและจัดการคูปองโปรโมชันสำหรับลูกค้า</p>
         </div>
-        <Button type="primary" icon={<PlusOutlined />} onClick={openAdd}
-          className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs !h-8">
-          สร้างคูปองใหม่
-        </Button>
+        {canCreate && (
+          <Button type="primary" icon={<PlusOutlined />} onClick={openAdd}
+            className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs !h-8">
+            สร้างคูปองใหม่
+          </Button>
+        )}
       </div>
 
       {/* Stats */}
@@ -624,7 +632,7 @@ export default function CouponPage() {
 
       {/* Coupon Grid */}
       {loading ? (
-        <div className="py-16 text-center text-sm text-slate-400">กำลังโหลดข้อมูลคูปอง...</div>
+        <LoadingSpin />
       ) : filtered.length === 0 ? (
         <Empty description="ไม่พบคูปองที่ตรงกับเงื่อนไข" className="py-16" />
       ) : (
@@ -636,6 +644,7 @@ export default function CouponPage() {
           ))}
 
           {/* Add card */}
+          {canCreate && (
           <button type="button" onClick={openAdd}
             className="border-2 border-dashed border-slate-200 rounded-xl flex items-center justify-center flex-col gap-2 min-h-[200px] hover:border-slate-400 hover:bg-slate-50 transition-all text-slate-400 hover:text-slate-600"
             aria-label="สร้างคูปองใหม่">
@@ -643,6 +652,7 @@ export default function CouponPage() {
             <span className="text-xs font-medium">สร้างคูปองใหม่</span>
             <span className="text-xs text-center px-4 leading-relaxed">กดเพื่อสร้างคูปองโปรโมชัน<br />สำหรับลูกค้าของคุณ</span>
           </button>
+          )}
         </div>
       )}
 

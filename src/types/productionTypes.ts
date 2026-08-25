@@ -240,7 +240,7 @@ export const PRODUCTION_STATUS_CONFIG: Record<
   ProductionStatus,
   { label: string; antColor: string; dotColor: string; bg: string; text: string }
 > = {
-  planned:     { label: "วางแผนแล้ว",  antColor: "default",    dotColor: "#94a3b8", bg: "#f1f5f9", text: "#64748b" },
+  planned:     { label: "รอการดำเนินการ",  antColor: "default",    dotColor: "#94a3b8", bg: "#f1f5f9", text: "#64748b" },
   in_progress: { label: "กำลังผลิต",   antColor: "processing", dotColor: "#3b82f6", bg: "#dbeafe", text: "#1d4ed8" },
   done:        { label: "เสร็จแล้ว",   antColor: "success",    dotColor: "#22c55e", bg: "#dcfce7", text: "#15803d" },
   cancelled:   { label: "ยกเลิก",      antColor: "error",      dotColor: "#ef4444", bg: "#fee2e2", text: "#dc2626" },

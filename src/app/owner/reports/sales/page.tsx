@@ -1,7 +1,8 @@
 "use client";
 
 import { useState, useMemo, useEffect } from "react";
-import { Select, DatePicker, Empty, Spin } from "antd";
+import { Select, DatePicker, Empty } from "antd";
+import LoadingSpin from "@/app/components/LoadingSpin";
 import dayjs, { Dayjs } from "dayjs";
 import { RiseOutlined, FallOutlined } from "@ant-design/icons";
 import {
@@ -360,8 +361,8 @@ export default function ProductHorizontalBar() {
       </div>
 
       {loading ? (
-        <div className="bg-white border border-slate-100 rounded-xl overflow-hidden py-16 text-center">
-          <Spin />
+        <div className="bg-white border border-slate-100 rounded-xl overflow-hidden">
+          <LoadingSpin />
         </div>
       ) : (
       <div className="bg-white border border-slate-100 rounded-xl overflow-hidden">

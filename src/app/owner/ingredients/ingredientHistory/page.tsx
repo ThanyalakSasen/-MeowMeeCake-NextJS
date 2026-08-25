@@ -16,6 +16,8 @@ import {
 } from "@/types/Ingredienttypes";
 import { mapApiIngredient, RawIngredient } from "../page";
 import { exportToCsv, forceText } from "@/lib/exportCsv";
+import { usePermission } from "@/app/components/PermissionsContext";
+import LoadingSpin from "@/app/components/LoadingSpin";
 
 dayjs.locale("th");
 
@@ -199,6 +201,7 @@ function LogTransactionModal({ open, ingredients, staff, onClose, onSave }: {
 
 // --- Main Page ---
 export default function IngredientHistoryPage() {
+  const { create: canCreate } = usePermission("stock");
   const [transactions, setTransactions] = useState<StockTransaction[]>([]);
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [staff, setStaff] = useState<{ id: string; label: string }[]>([]);
@@ -392,12 +395,14 @@ export default function IngredientHistoryPage() {
         <div><h1 className="text-base font-semibold text-brown-800">ประวัติการเบิกใช้</h1><p className="text-xs text-slate-400 mt-0.5">บันทึกการเบิก-รับ-ปรับปริมาณวัตถุดิบ</p></div>
         <div className="flex gap-2 flex-shrink-0">
           <Button type="primary" icon={<DownloadOutlined />} className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs !h-8" onClick={handleExport}>Export</Button>
-          <Button type="primary" icon={<PlusOutlined />} onClick={() => setLogOpen(true)}
-            className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs !h-8">บันทึกรายการ</Button>
+          {canCreate && (
+            <Button type="primary" icon={<PlusOutlined />} onClick={() => setLogOpen(true)}
+              className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs !h-8">บันทึกรายการ</Button>
+          )}
         </div>
       </div>
 
-      {loading && <div className="py-16 text-center text-sm text-slate-400">กำลังโหลดข้อมูล...</div>}
+      {loading && <LoadingSpin />}
 
       {/* Stats */}
       <div className="grid grid-cols-4 gap-3 mb-5">

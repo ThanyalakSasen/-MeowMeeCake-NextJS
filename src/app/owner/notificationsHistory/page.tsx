@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import LoadingSpin from "@/app/components/LoadingSpin";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
 import "dayjs/locale/th";
@@ -573,7 +574,7 @@ export default function NotificationHistoryPage() {
 
         {/* Table */}
         {loading ? (
-          <div className="py-16 text-center text-sm text-slate-400">กำลังโหลดข้อมูล...</div>
+          <LoadingSpin />
         ) : filtered.length === 0 ? (
           <Empty description="ไม่พบการแจ้งเตือน" className="py-16" />
         ) : (

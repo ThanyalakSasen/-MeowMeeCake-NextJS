@@ -13,10 +13,11 @@ import {
   Statistic,
   Popconfirm,
   Divider,
-  Spin,
   Empty,
 } from "antd";
 import { alert } from "@/lib/alert";
+import { usePermission } from "@/app/components/PermissionsContext";
+import LoadingSpin from "@/app/components/LoadingSpin";
 import {
   PlusOutlined,
   SaveOutlined,
@@ -141,6 +142,7 @@ function countRow(row: PermissionRow): { on: number; total: number } {
 // --- Main Page ---
 
 export default function RolePermissionPage() {
+  const { create: canCreate, update: canUpdate, delete: canDelete } = usePermission("employees");
   const [roles, setRoles] = useState<RawRole[]>([]);
   const [memberCounts, setMemberCounts] = useState<Record<string, number>>({});
   const [permsByRole, setPermsByRole] = useState<Record<string, Record<MenuKey, PermissionRow>>>({});
@@ -375,7 +377,7 @@ export default function RolePermissionPage() {
   };
 
   if (loading) {
-    return <div className="py-16 text-center"><Spin /></div>;
+    return <LoadingSpin />;
   }
 
   return (
@@ -387,12 +389,14 @@ export default function RolePermissionPage() {
           <h1 className="text-base font-semibold text-brown-800">จัดการสิทธิ์การเข้าถึง</h1>
           <p className="text-xs text-slate-400 mt-0.5">กำหนดสิทธิ์การใช้งานระบบให้แต่ละ Role ของพนักงาน</p>
         </div>
-        <Button
-          type="primary" icon={<PlusOutlined />} onClick={() => setModalOpen(true)}
-          className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs !h-8"
-        >
-          เพิ่ม Role ใหม่
-        </Button>
+        {canCreate && (
+          <Button
+            type="primary" icon={<PlusOutlined />} onClick={() => setModalOpen(true)}
+            className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs !h-8"
+          >
+            เพิ่ม Role ใหม่
+          </Button>
+        )}
       </div>
 
       {roles.length === 0 ? (
@@ -430,12 +434,14 @@ export default function RolePermissionPage() {
             );
           })}
 
-          <button
-            type="button" onClick={() => setModalOpen(true)}
-            className="w-full flex items-center gap-2 px-3.5 py-2.5 text-xs text-slate-400 hover:bg-slate-50 hover:text-slate-600 transition-colors"
-          >
-            <PlusOutlined className="text-xs" /> เพิ่ม Role ใหม่
-          </button>
+          {canCreate && (
+            <button
+              type="button" onClick={() => setModalOpen(true)}
+              className="w-full flex items-center gap-2 px-3.5 py-2.5 text-xs text-slate-400 hover:bg-slate-50 hover:text-slate-600 transition-colors"
+            >
+              <PlusOutlined className="text-xs" /> เพิ่ม Role ใหม่
+            </button>
+          )}
         </div>
 
         {/* ── Permission panel ── */}
@@ -454,28 +460,34 @@ export default function RolePermissionPage() {
               <p className="text-xs text-slate-400 mt-0.5">{memberCounts[selectedRole._id] ?? 0} คนใน Role นี้</p>
             </div>
             <div className="flex gap-2 flex-shrink-0">
-              <Popconfirm
-                title="ลบ Role นี้?"
-                description="Role และการอ้างอิงพนักงานควรตรวจสอบก่อนลบ"
-                onConfirm={() => handleDeleteRole(selectedRole)}
-                okText="ลบ" cancelText="ยกเลิก" okButtonProps={{ danger: true }}
-              >
-                <Button size="small" danger icon={<DeleteOutlined />} className="!text-xs">ลบ Role</Button>
-              </Popconfirm>
-              <Popconfirm
-                title="รีเซ็ตสิทธิ์ทั้งหมด?"
-                description="สิทธิ์ทั้งหมดของ Role นี้จะถูกปิดและบันทึกทันที"
-                onConfirm={resetRole}
-                okText="รีเซ็ต" cancelText="ยกเลิก" okButtonProps={{ danger: true }}
-              >
-                <Button size="small" icon={<ReloadOutlined />} className="!text-xs" loading={saving}>รีเซ็ต</Button>
-              </Popconfirm>
-              <Button
-                size="small" type="primary" icon={<SaveOutlined />} onClick={handleSave} loading={saving}
-                className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs"
-              >
-                บันทึกสิทธิ์
-              </Button>
+              {canDelete && (
+                <Popconfirm
+                  title="ลบ Role นี้?"
+                  description="Role และการอ้างอิงพนักงานควรตรวจสอบก่อนลบ"
+                  onConfirm={() => handleDeleteRole(selectedRole)}
+                  okText="ลบ" cancelText="ยกเลิก" okButtonProps={{ danger: true }}
+                >
+                  <Button size="small" danger icon={<DeleteOutlined />} className="!text-xs">ลบ Role</Button>
+                </Popconfirm>
+              )}
+              {canUpdate && (
+                <Popconfirm
+                  title="รีเซ็ตสิทธิ์ทั้งหมด?"
+                  description="สิทธิ์ทั้งหมดของ Role นี้จะถูกปิดและบันทึกทันที"
+                  onConfirm={resetRole}
+                  okText="รีเซ็ต" cancelText="ยกเลิก" okButtonProps={{ danger: true }}
+                >
+                  <Button size="small" icon={<ReloadOutlined />} className="!text-xs" loading={saving}>รีเซ็ต</Button>
+                </Popconfirm>
+              )}
+              {canUpdate && (
+                <Button
+                  size="small" type="primary" icon={<SaveOutlined />} onClick={handleSave} loading={saving}
+                  className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs"
+                >
+                  บันทึกสิทธิ์
+                </Button>
+              )}
             </div>
           </div>
 

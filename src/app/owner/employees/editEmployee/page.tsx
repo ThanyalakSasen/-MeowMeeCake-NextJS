@@ -2,9 +2,11 @@
 
 import { Suspense, useEffect, useState } from "react";
 import { useSearchParams } from "next/navigation";
-import { Empty, Popconfirm, Button, Spin } from "antd";
+import { Empty, Popconfirm, Button } from "antd";
 import { alert } from "@/lib/alert";
 import { DeleteOutlined } from "@ant-design/icons";
+import { useRequirePermission } from "@/app/components/PermissionsContext";
+import LoadingSpin from "@/app/components/LoadingSpin";
 import { useStaffRoles } from "../useStaffRoles";
 
 // --- Types ---
@@ -239,17 +241,13 @@ function MetaChip({ label, value }: { label: string; value: string }) {
 }
 
 function EditEmployeeFallback() {
-  return (
-    <div className="flex flex-col items-center justify-center gap-2 py-24 text-xs text-slate-400">
-      <Spin size="large" />
-      กำลังโหลดข้อมูลพนักงาน...
-    </div>
-  );
+  return <LoadingSpin className="py-24" />;
 }
 
 // --- Main content (ใช้ useSearchParams จึงต้องอยู่ใต้ Suspense) ---
 
 function EditEmployeeContent() {
+  useRequirePermission("employees", "update");
   const searchParams = useSearchParams();
   const id = searchParams.get("id");
   const { roles, rolesLoading, rolesError } = useStaffRoles();

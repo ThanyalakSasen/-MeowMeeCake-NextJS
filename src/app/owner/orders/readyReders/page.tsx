@@ -8,6 +8,7 @@ import { Button, Drawer, Steps, Divider, Tag, Tooltip, Popconfirm } from "antd";
 import { DownloadOutlined, EyeOutlined, CloseOutlined, RightOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import { alert } from "@/lib/alert";
+import { usePermission } from "@/app/components/PermissionsContext";
 import type { ColumnsType } from "antd/es/table";
 import {
   Order,
@@ -111,6 +112,7 @@ function OrderDetailDrawer({ order, open, onClose }: {
 // --- Main Page ---
 
 export default function OrderReadyPage() {
+  const { update: canUpdate } = usePermission("orders");
   const [orders, setOrders] = useState<Order[]>(MOCK_ORDERS);
   const [statusFilter, setStatusFilter] = useState<OrderStatus | "all">("all");
   const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
@@ -149,7 +151,7 @@ export default function OrderReadyPage() {
       PAYMENT_STATUS_CONFIG[o.paymentStatus].label,
       forceText(dayjs(o.dueDate).format("DD/MM/YYYY")),
     ]);
-    exportToCsv(`คำสั่งซื้อพร้อมขาย_${dayjs().format("YYYYMMDD")}`, headers, rows);
+    exportToCsv(`หน้าร้าน${dayjs().format("YYYYMMDD")}`, headers, rows);
     alert.success(`Export คำสั่งซื้อ ${filtered.length} รายการเรียบร้อยแล้ว`);
   };
 
@@ -209,7 +211,7 @@ export default function OrderReadyPage() {
         return (
           <div className="flex items-center gap-1">
             <Tag color={cfg.antColor} className="!text-xs !py-0 !leading-5 !m-0">{cfg.label}</Tag>
-            {!final && next && (
+            {!final && next && canUpdate && (
               <Tooltip title={`เปลี่ยนเป็น ${STATUS_CONFIG[next].label}`}>
                 <button
                   type="button"
@@ -242,14 +244,14 @@ export default function OrderReadyPage() {
       tooltip: "ดูรายละเอียด",
       onClick: (r) => { setSelectedOrder(r); setDrawerOpen(true); },
     },
-    {
+    ...(canUpdate ? [{
       key: "cancel",
       icon: <CloseOutlined />,
       tooltip: "ยกเลิกออเดอร์",
       danger: true,
-      hidden: (r) => isFinalStatus(r.status),
-      onClick: (r) => handleCancel(r),
-    },
+      hidden: (r: Order) => isFinalStatus(r.status),
+      onClick: (r: Order) => handleCancel(r),
+    }] : []),
   ];
 
   return (
@@ -259,9 +261,9 @@ export default function OrderReadyPage() {
 
       <div className="flex items-start justify-between mb-5">
         <div>
-          <h1 className="text-base font-semibold text-brown-800">คำสั่งซื้อสินค้าพร้อมขาย</h1>
+          <h1 className="text-base font-semibold text-brown-800">หน้าร้าน</h1>
           <p className="text-xs text-slate-400 mt-0.5">
-            รายการคำสั่งซื้อสินค้าพร้อมขายทั้งหมด {readyOrders.length} รายการ
+            รายการคำสั่งซื้อสินค้าหน้าร้านทั้งหมด {readyOrders.length} รายการ
           </p>
         </div>
         <Button type="primary" icon={<DownloadOutlined />} className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs !h-8" onClick={handleExport}>Export</Button>

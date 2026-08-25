@@ -20,6 +20,7 @@ import {
   Progress,
 } from "antd";
 import { alert } from "@/lib/alert";
+import { usePermission } from "@/app/components/PermissionsContext";
 import type { ColumnsType } from "antd/es/table";
 import type { UploadFile } from "antd/es/upload/interface";
 import {
@@ -178,6 +179,7 @@ function useColumns(
   onEdit: (r: Expense) => void,
   onDelete: (id: string) => void,
 ): ColumnsType<Expense> {
+  const { update: canUpdate, delete: canDelete } = usePermission("reports");
   return [
     {
       title: "วันที่",
@@ -251,39 +253,43 @@ function useColumns(
           </Tooltip>
         ),
     },
-    {
+    ...((canUpdate || canDelete) ? [{
       title: "",
       key: "actions",
       width: 80,
       render: (_: unknown, record: Expense) => (
         <div className="flex items-center gap-1">
-          <Button
-            type="text"
-            size="small"
-            icon={<EditOutlined />}
-            className="!text-slate-400 hover:!text-slate-700"
-            onClick={() => onEdit(record)}
-            aria-label={`แก้ไข ${record.description}`}
-          />
-          <Popconfirm
-            title="ลบรายการ?"
-            description="รายการนี้จะถูกลบถาวร"
-            onConfirm={() => onDelete(record.id)}
-            okText="ลบ"
-            cancelText="ยกเลิก"
-            okButtonProps={{ danger: true }}
-          >
+          {canUpdate && (
             <Button
               type="text"
               size="small"
-              icon={<DeleteOutlined />}
-              className="!text-slate-400 hover:!text-red-500"
-              aria-label={`ลบ ${record.description}`}
+              icon={<EditOutlined />}
+              className="!text-slate-400 hover:!text-slate-700"
+              onClick={() => onEdit(record)}
+              aria-label={`แก้ไข ${record.description}`}
             />
-          </Popconfirm>
+          )}
+          {canDelete && (
+            <Popconfirm
+              title="ลบรายการ?"
+              description="รายการนี้จะถูกลบถาวร"
+              onConfirm={() => onDelete(record.id)}
+              okText="ลบ"
+              cancelText="ยกเลิก"
+              okButtonProps={{ danger: true }}
+            >
+              <Button
+                type="text"
+                size="small"
+                icon={<DeleteOutlined />}
+                className="!text-slate-400 hover:!text-red-500"
+                aria-label={`ลบ ${record.description}`}
+              />
+            </Popconfirm>
+          )}
         </div>
       ),
-    },
+    }] : []),
   ];
 }
 
@@ -483,6 +489,7 @@ function ExpenseForm({
 // --- Main Page ---
 
 export default function ExpensePage() {
+  const { create: canCreate } = usePermission("reports");
   const [expenses, setExpenses] = useState<Expense[]>([]);
   const [paidOrders, setPaidOrders] = useState<{ total_amount: number; created_at: string }[]>([]);
   const [loading, setLoading] = useState(true);
@@ -664,17 +671,19 @@ export default function ExpensePage() {
           <Button type="primary" icon={<DownloadOutlined />} className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs !h-8" onClick={handleExport}>
             Export
           </Button>
-          <Button
-            type="primary"
-            icon={<PlusOutlined />}
-            onClick={() => {
-              setEditTarget(null);
-              setShowForm(true);
-            }}
-            className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs !h-8"
-          >
-            บันทึกรายการใหม่
-          </Button>
+          {canCreate && (
+            <Button
+              type="primary"
+              icon={<PlusOutlined />}
+              onClick={() => {
+                setEditTarget(null);
+                setShowForm(true);
+              }}
+              className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs !h-8"
+            >
+              บันทึกรายการใหม่
+            </Button>
+          )}
         </div>
       </div>
 
@@ -711,7 +720,7 @@ export default function ExpensePage() {
         {/* ── Left column ── */}
         <div>
           {/* Form */}
-          {showForm && (
+          {showForm && (canCreate || editTarget) && (
             <ExpenseForm
               editTarget={editTarget}
               onSubmit={handleSubmit}
@@ -722,7 +731,7 @@ export default function ExpensePage() {
             />
           )}
 
-          {!showForm && (
+          {!showForm && canCreate && (
             <div className="mb-4">
               <Button
                 icon={<PlusOutlined />}
@@ -747,7 +756,7 @@ export default function ExpensePage() {
             <Table
               columns={columns}
               dataSource={monthExpenses}
-              loading={loading}
+              loading={{ spinning: loading, tip: "กำลังโหลดข้อมูล..." }}
               rowKey="id"
               pagination={{ pageSize: 8, size: "small" }}
               size="small"

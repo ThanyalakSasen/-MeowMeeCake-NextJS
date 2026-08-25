@@ -4,6 +4,8 @@ import { useEffect, useState, useRef } from "react";
 import { useParams, useRouter } from "next/navigation";
 import { Empty } from "antd";
 import { alert } from "@/lib/alert";
+import { useRequirePermission } from "@/app/components/PermissionsContext";
+import LoadingSpin from "@/app/components/LoadingSpin";
 import {
   ProductFormFields,
   ProductForm, OptionItem, ApiProduct,
@@ -11,6 +13,7 @@ import {
 } from "../../formShared";
 
 export default function EditProductPage() {
+  useRequirePermission("products", "update");
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const [form, setForm] = useState<ProductForm | null>(null);
@@ -97,7 +100,7 @@ export default function EditProductPage() {
   };
 
   if (loading) {
-    return <div className="py-16 text-center text-sm text-slate-400">กำลังโหลดข้อมูล...</div>;
+    return <LoadingSpin />;
   }
 
   if (notFound || !form) {

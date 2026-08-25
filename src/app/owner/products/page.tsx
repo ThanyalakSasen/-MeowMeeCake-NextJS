@@ -3,6 +3,8 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { alert, confirmAlert } from "@/lib/alert";
+import { usePermission } from "@/app/components/PermissionsContext";
+import LoadingSpin from "@/app/components/LoadingSpin";
 
 // --- Types ---
 
@@ -132,7 +134,7 @@ function StockBadge({ product }: { product: Product }) {
 
 function TypeBadge({ type }: { type: ProductType }) {
   return type === "ready"
-    ? <span className="text-xs font-medium px-1.5 py-0.5 rounded-full bg-green-100/90 text-green-700">พร้อมขาย</span>
+    ? <span className="text-xs font-medium px-1.5 py-0.5 rounded-full bg-green-100/90 text-green-700">หน้าร้าน</span>
     : <span className="text-xs font-medium px-1.5 py-0.5 rounded-full bg-blue-100/90 text-blue-700">พรีออเดอร์</span>;
 }
 
@@ -173,6 +175,7 @@ function ProductCard({ product, onToggle, onDelete }: {
   onToggle: (id: string) => void;
   onDelete: (id: string) => void;
 }) {
+  const { update: canUpdate, delete: canDelete } = usePermission("products");
   return (
     <div className="bg-white border border-slate-100 rounded-xl overflow-hidden hover:shadow-md hover:border-slate-200 transition-all">
       <div className="relative h-40 overflow-hidden">
@@ -196,30 +199,36 @@ function ProductCard({ product, onToggle, onDelete }: {
           <span className="text-slate-300">·</span>
           <span>{product.sku}</span>
         </div>
-        <div className="flex gap-1.5">
-          <Link
-            href={`/owner/products/${product.id}/edit`}
-            className="flex-1 flex items-center justify-center gap-1 py-1.5 border border-slate-200 rounded-md text-xs text-slate-500 hover:bg-slate-50 hover:text-slate-700 transition-colors"
-          >
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
-              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
-            </svg>
-            แก้ไข
-          </Link>
-          <button
-            type="button"
-            onClick={() => onDelete(product.id)}
-            className="flex-1 flex items-center justify-center gap-1 py-1.5 border border-slate-200 rounded-md text-xs text-slate-500 hover:bg-red-50 hover:text-red-500 hover:border-red-200 transition-colors"
-            aria-label={`ลบ ${product.product_name_th}`}
-          >
-            <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
-              <path d="M10 11v6"/><path d="M14 11v6"/>
-            </svg>
-            ลบ
-          </button>
-        </div>
+        {(canUpdate || canDelete) && (
+          <div className="flex gap-1.5">
+            {canUpdate && (
+              <Link
+                href={`/owner/products/${product.id}/edit`}
+                className="flex-1 flex items-center justify-center gap-1 py-1.5 border border-slate-200 rounded-md text-xs text-slate-500 hover:bg-slate-50 hover:text-slate-700 transition-colors"
+              >
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                  <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+                </svg>
+                แก้ไข
+              </Link>
+            )}
+            {canDelete && (
+              <button
+                type="button"
+                onClick={() => onDelete(product.id)}
+                className="flex-1 flex items-center justify-center gap-1 py-1.5 border border-slate-200 rounded-md text-xs text-slate-500 hover:bg-red-50 hover:text-red-500 hover:border-red-200 transition-colors"
+                aria-label={`ลบ ${product.product_name_th}`}
+              >
+                <svg width="10" height="10" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                  <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+                  <path d="M10 11v6"/><path d="M14 11v6"/>
+                </svg>
+                ลบ
+              </button>
+            )}
+          </div>
+        )}
       </div>
 
       <div className="flex items-center justify-between px-3 py-2 border-t border-slate-100">
@@ -241,6 +250,7 @@ function ProductTableRow({ product, onToggle, onDelete }: {
   onToggle: (id: string) => void;
   onDelete: (id: string) => void;
 }) {
+  const { update: canUpdate, delete: canDelete } = usePermission("products");
   const stockDisplay =
     product.product_type === "preorder"
       ? `Lead ${product.lead_time_days} วัน`
@@ -283,26 +293,30 @@ function ProductTableRow({ product, onToggle, onDelete }: {
       </td>
       <td className="px-3 py-2.5">
         <div className="flex gap-1">
-          <Link
-            href={`/owner/products/${product.id}/edit`}
-            className="w-6 h-6 border border-slate-200 rounded flex items-center justify-center text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors"
-            aria-label={`แก้ไข ${product.product_name_th}`}
-          >
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
-              <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
-            </svg>
-          </Link>
-          <button
-            type="button"
-            onClick={() => onDelete(product.id)}
-            className="w-6 h-6 border border-slate-200 rounded flex items-center justify-center text-slate-400 hover:bg-red-50 hover:text-red-500 hover:border-red-200 transition-colors"
-            aria-label={`ลบ ${product.product_name_th}`}
-          >
-            <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
-            </svg>
-          </button>
+          {canUpdate && (
+            <Link
+              href={`/owner/products/${product.id}/edit`}
+              className="w-6 h-6 border border-slate-200 rounded flex items-center justify-center text-slate-400 hover:bg-slate-100 hover:text-slate-600 transition-colors"
+              aria-label={`แก้ไข ${product.product_name_th}`}
+            >
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="M11 4H4a2 2 0 0 0-2 2v14a2 2 0 0 0 2 2h14a2 2 0 0 0 2-2v-7"/>
+                <path d="M18.5 2.5a2.121 2.121 0 0 1 3 3L12 15l-4 1 1-4 9.5-9.5z"/>
+              </svg>
+            </Link>
+          )}
+          {canDelete && (
+            <button
+              type="button"
+              onClick={() => onDelete(product.id)}
+              className="w-6 h-6 border border-slate-200 rounded flex items-center justify-center text-slate-400 hover:bg-red-50 hover:text-red-500 hover:border-red-200 transition-colors"
+              aria-label={`ลบ ${product.product_name_th}`}
+            >
+              <svg width="11" height="11" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <polyline points="3 6 5 6 21 6"/><path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"/>
+              </svg>
+            </button>
+          )}
         </div>
       </td>
     </tr>
@@ -312,6 +326,7 @@ function ProductTableRow({ product, onToggle, onDelete }: {
 // --- Main Page ---
 
 export default function ProductManagePage() {
+  const { create: canCreate } = usePermission("products");
   const [products, setProducts] = useState<Product[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -453,17 +468,19 @@ export default function ProductManagePage() {
       <div className="flex items-start justify-between mb-5">
         <div>
           <h1 className="text-base font-semibold text-brown-800">รายการสินค้าทั้งหมด</h1>
-          <p className="text-xs text-slate-400 mt-0.5">จัดการสินค้าพร้อมขายและพรีออเดอร์ทั้งหมด {products.length} รายการ</p>
+          <p className="text-xs text-slate-400 mt-0.5">จัดการสินค้าหน้าร้านและพรีออเดอร์ทั้งหมด {products.length} รายการ</p>
         </div>
-        <Link
-          href="/owner/products/addProducts"
-          className="inline-flex items-center gap-2 rounded-lg !bg-brown-800 px-4 py-2.5 text-sm font-medium !text-white shadow-sm transition-all hover:!bg-brown-900"
-        >
-          <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
-            <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
-          </svg>
-          เพิ่มสินค้าใหม่
-        </Link>
+        {canCreate && (
+          <Link
+            href="/owner/products/addProducts"
+            className="inline-flex items-center gap-2 rounded-lg !bg-brown-800 px-4 py-2.5 text-sm font-medium !text-white shadow-sm transition-all hover:!bg-brown-900"
+          >
+            <svg width="13" height="13" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+              <line x1="12" y1="5" x2="12" y2="19"/><line x1="5" y1="12" x2="19" y2="12"/>
+            </svg>
+            เพิ่มสินค้าใหม่
+          </Link>
+        )}
       </div>
 
       {error && (
@@ -471,7 +488,7 @@ export default function ProductManagePage() {
       )}
 
       {loading ? (
-        <div className="py-20 text-center text-sm text-slate-400">กำลังโหลดข้อมูลสินค้า...</div>
+        <LoadingSpin className="py-20" />
       ) : (
         <>
           {/* Category stat chips */}
@@ -529,7 +546,7 @@ export default function ProductManagePage() {
                   }`}
                 >
                   {t === "all" ? `ทั้งหมด (${counts.all})`
-                   : t === "ready" ? `พร้อมขาย (${counts.ready})`
+                   : t === "ready" ? `หน้าร้าน (${counts.ready})`
                    : `พรีออเดอร์ (${counts.preorder})`}
                 </button>
               ))}

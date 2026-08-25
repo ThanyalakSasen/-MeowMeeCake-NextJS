@@ -5,6 +5,7 @@ import Link from "next/link";
 import { Plus, Trash2, Pencil } from "lucide-react";
 import { AutoComplete, Table, Tag, Space, Flex, Input, Select, Popconfirm, Spin, Alert } from "antd";
 import { alert } from "@/lib/alert";
+import { usePermission } from "@/app/components/PermissionsContext";
 
 import type { TableProps } from "antd";
 import { useStaffRoles } from "./useStaffRoles";
@@ -57,6 +58,7 @@ const getEmployeeStats = (employees: EmployeeData[]) => [
 ];
 
 export default function EmployeesPage() {
+  const { create: canCreate, update: canUpdate, delete: canDelete } = usePermission("employees");
   const { roles, rolesLoading, rolesError } = useStaffRoles();
 
   const [users, setUsers] = useState<ApiUser[]>([]);
@@ -156,30 +158,34 @@ export default function EmployeesPage() {
       align: "center",
       render: (_, record) => (
         <Space size="middle">
-          <Link
-            href={`/owner/employees/editEmployee?id=${record.key}`}
-            className="rounded-lg p-2 text-blue-600 transition hover:bg-blue-50 hover:text-blue-700"
-            title={`แก้ไข ${record.user_fullname}`}
-          >
-            <Pencil size={18} />
-          </Link>
-
-          <Popconfirm
-            title="ลบพนักงานนี้?"
-            description={`"${record.user_fullname}" จะถูกลบออกจากระบบ (soft delete)`}
-            okText="ลบ"
-            cancelText="ยกเลิก"
-            okButtonProps={{ danger: true }}
-            onConfirm={() => handleDelete(record.key, record.user_fullname)}
-          >
-            <button
-              type="button"
-              className="rounded-lg p-2 text-red-600 transition hover:bg-red-50 hover:text-red-700"
-              title={`ลบ ${record.user_fullname}`}
+          {canUpdate && (
+            <Link
+              href={`/owner/employees/editEmployee?id=${record.key}`}
+              className="rounded-lg p-2 text-blue-600 transition hover:bg-blue-50 hover:text-blue-700"
+              title={`แก้ไข ${record.user_fullname}`}
             >
-              <Trash2 size={18} />
-            </button>
-          </Popconfirm>
+              <Pencil size={18} />
+            </Link>
+          )}
+
+          {canDelete && (
+            <Popconfirm
+              title="ลบพนักงานนี้?"
+              description={`"${record.user_fullname}" จะถูกลบออกจากระบบ (soft delete)`}
+              okText="ลบ"
+              cancelText="ยกเลิก"
+              okButtonProps={{ danger: true }}
+              onConfirm={() => handleDelete(record.key, record.user_fullname)}
+            >
+              <button
+                type="button"
+                className="rounded-lg p-2 text-red-600 transition hover:bg-red-50 hover:text-red-700"
+                title={`ลบ ${record.user_fullname}`}
+              >
+                <Trash2 size={18} />
+              </button>
+            </Popconfirm>
+          )}
         </Space>
       ),
     },
@@ -238,13 +244,15 @@ export default function EmployeesPage() {
           </p>
         </div>
 
-        <Link
-          href="/owner/employees/addEmployee"
-          className="inline-flex items-center gap-2 rounded-lg !bg-brown-800 px-4 py-2.5 text-sm font-medium !text-white shadow-sm transition-all hover:!bg-brown-900"
-        >
-          <Plus size={18} />
-          เพิ่มพนักงาน
-        </Link>
+        {canCreate && (
+          <Link
+            href="/owner/employees/addEmployee"
+            className="inline-flex items-center gap-2 rounded-lg !bg-brown-800 px-4 py-2.5 text-sm font-medium !text-white shadow-sm transition-all hover:!bg-brown-900"
+          >
+            <Plus size={18} />
+            เพิ่มพนักงาน
+          </Link>
+        )}
       </div>
 
       {errorMessage && (
@@ -315,7 +323,7 @@ export default function EmployeesPage() {
               dataSource={filteredEmployees}
               rowKey="key"
               pagination={{ pageSize: 6 }}
-              locale={{ emptyText: loading ? "กำลังโหลด..." : "ยังไม่มีข้อมูลพนักงาน" }}
+              locale={{ emptyText: loading ? "กำลังโหลดข้อมูล..." : "ยังไม่มีข้อมูลพนักงาน" }}
             />
           </Spin>
         </div>

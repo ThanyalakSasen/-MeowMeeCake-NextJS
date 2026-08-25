@@ -1,13 +1,14 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import dayjs from "dayjs";
 import relativeTime from "dayjs/plugin/relativeTime";
 import "dayjs/locale/th";
-import Navbar, { NotificationItem, ActorOption } from "@/app/components/navbar";
+import Navbar, { NotificationItem, CurrentUser } from "@/app/components/navbar";
 import { SidebarWithLogo } from "@/app/components/sidebar";
-import { getActorId, setActorId } from "@/lib/actor";
+import { PermissionsProvider } from "@/app/components/PermissionsContext";
+import type { MenuKey, MenuPermissionSet } from "@/lib/menuKeys";
 
 // import Link from "next/link";
 
@@ -91,11 +92,12 @@ export default function OwnerLayout({
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [sidebarOpen, setSidebarOpen] = useState<boolean>(false);
   const [isMobile, setIsMobile] = useState<boolean>(false);
   const [notifications, setNotifications] = useState<NotificationItem[]>([]);
-  const [actorOptions, setActorOptions] = useState<ActorOption[]>([]);
-  const [actorId, setActorIdState] = useState<string | null>(null);
+  const [currentUser, setCurrentUser] = useState<CurrentUser | null>(null);
+  const [menuAccess, setMenuAccess] = useState<Record<MenuKey, MenuPermissionSet> | null>(null);
 
   useEffect(() => {
     let cancelled = false;
@@ -112,59 +114,37 @@ export default function OwnerLayout({
     return () => { cancelled = true; };
   }, []);
 
-  // โหลดรายชื่อพนักงาน+เจ้าของร้าน (ทุก role ยกเว้นลูกค้า) มาให้เลือกเป็น "ผู้ใช้งานปัจจุบัน"
-  // สำหรับบันทึกลง audit log — ระบบยังไม่มี session/auth จริง จึงจำลองด้วย cookie แทน
+  // ผู้ใช้งานที่ login อยู่จริงตอนนี้ — อ่านจาก session cookie (httpOnly) ผ่าน /api/auth/me
+  // เพราะ client-side JS อ่าน cookie นี้ตรงๆ ไม่ได้ (ตั้งใจ กันแก้ไขค่าเอง)
   useEffect(() => {
     let cancelled = false;
     (async () => {
       try {
-        const [userRes, roleRes] = await Promise.all([
-          fetch("/api/users?limit=200"),
-          fetch("/api/roles?limit=50"),
-        ]);
-        if (!userRes.ok || !roleRes.ok) return;
-        const [userJson, roleJson] = await Promise.all([userRes.json(), roleRes.json()]);
-        if (cancelled) return;
-
-        interface RawRole { _id: string; role_name: string; role_type: string }
-        interface RawUser { _id: string; user_fullname: string; role_id: string | null; is_active: boolean }
-
-        const roles: RawRole[] = roleJson.data ?? [];
-        const roleMap = new Map(roles.map((r) => [r._id, r]));
-        const staffRoleIds = new Set(roles.filter((r) => r.role_type !== "customer").map((r) => r._id));
-
-        const users: RawUser[] = userJson.data ?? [];
-        const options: ActorOption[] = users
-          .filter((u) => u.is_active && u.role_id && staffRoleIds.has(u.role_id))
-          .map((u) => ({
-            id: u._id,
-            name: u.user_fullname,
-            roleLabel: (u.role_id && roleMap.get(u.role_id)?.role_name) ?? "—",
-          }));
-        setActorOptions(options);
-
-        const savedId = getActorId();
-        if (savedId && options.some((o) => o.id === savedId)) {
-          setActorIdState(savedId);
-        } else if (options.length > 0) {
-          // ยังไม่เคยเลือก → ตั้งค่าเริ่มต้นเป็นเจ้าของร้านคนแรกที่ active
-          const defaultOwner = options.find((o) =>
-            roleMap.get(users.find((u) => u._id === o.id)?.role_id ?? "")?.role_type === "admin"
-            || roleMap.get(users.find((u) => u._id === o.id)?.role_id ?? "")?.role_name === "Owner"
-          ) ?? options[0];
-          setActorIdState(defaultOwner.id);
-          setActorId(defaultOwner.id);
+        const res = await fetch("/api/auth/me");
+        if (res.status === 401) {
+          // proxy.ts ควรกันไว้ก่อนหน้านี้แล้ว แต่เผื่อ session หมดอายุระหว่างใช้งานหน้าเดิมอยู่
+          router.replace("/login");
+          return;
+        }
+        if (!res.ok) return;
+        const json = await res.json();
+        if (!cancelled && json.data) {
+          setCurrentUser({ name: json.data.fullname, roleLabel: json.data.roleName || "—" });
+          setMenuAccess(json.data.menuAccess ?? null);
         }
       } catch {
-        // เงียบไว้ — ถ้าโหลดไม่สำเร็จ audit log จะข้ามการบันทึกจนกว่าจะเลือกผู้ใช้งานได้
+        // เงียบไว้ — ถ้าโหลดไม่สำเร็จแค่ไม่แสดงชื่อผู้ใช้งานบน Navbar เฉยๆ
       }
     })();
     return () => { cancelled = true; };
-  }, []);
+  }, [router]);
 
-  const handleActorChange = (id: string) => {
-    setActorIdState(id);
-    setActorId(id);
+  const handleLogout = async () => {
+    try {
+      await fetch("/api/auth/logout", { method: "POST" });
+    } finally {
+      router.replace("/login");
+    }
   };
 
   const breadcrumbs = buildBreadcrumbs(pathname);
@@ -188,54 +168,39 @@ export default function OwnerLayout({
   }, [pathname, isMobile]);
 
   return (
-    <div className="layout-shell">
-      {/* Desktop: Sidebar ถาวร */}
-      {!isMobile && <SidebarWithLogo />}
+    <PermissionsProvider value={menuAccess}>
+      <div className="layout-shell">
+        {/* Desktop: Sidebar ถาวร */}
+        {!isMobile && <SidebarWithLogo onLogout={handleLogout} menuAccess={menuAccess} />}
 
-      {/* Mobile: Drawer + Overlay */}
-      {isMobile && (
-        <>
-          {sidebarOpen && (
-            <div
-              className="sidebar-overlay"
-              onClick={() => setSidebarOpen(false)}
-              aria-hidden="true"
-            />
-          )}
-          <div className={`sidebar-drawer ${sidebarOpen ? "open" : ""}`}>
-            <SidebarWithLogo />
-          </div>
-        </>
-      )}
-{/* 
-      <div>
-        <nav className="breadcrumb">
-          {breadcrumbs.map((item, index) => (
-            <span key={index}>
-              {item.href ? (
-                <Link href={item.href}>{item.label}</Link>
-              ) : (
-                item.label
-              )}
-              {index < breadcrumbs.length - 1 && " / "}
-            </span>
-          ))}
-        </nav>
-        {children}
-      </div> */}
-      {/* Main */}
-      <div className="layout-main">
-        <Navbar
-          onToggleSidebar={() => setSidebarOpen((p) => !p)}
-          breadcrumbs={breadcrumbs}
-          notifications={notifications}
-          actorOptions={actorOptions}
-          actorId={actorId}
-          onActorChange={handleActorChange}
-        />
-        
-        <main className="layout-content">{children}</main>
+        {/* Mobile: Drawer + Overlay */}
+        {isMobile && (
+          <>
+            {sidebarOpen && (
+              <div
+                className="sidebar-overlay"
+                onClick={() => setSidebarOpen(false)}
+                aria-hidden="true"
+              />
+            )}
+            <div className={`sidebar-drawer ${sidebarOpen ? "open" : ""}`}>
+              <SidebarWithLogo onLogout={handleLogout} menuAccess={menuAccess} />
+            </div>
+          </>
+        )}
+        {/* Main */}
+        <div className="layout-main">
+          <Navbar
+            onToggleSidebar={() => setSidebarOpen((p) => !p)}
+            breadcrumbs={breadcrumbs}
+            notifications={notifications}
+            currentUser={currentUser}
+            onLogout={handleLogout}
+          />
+
+          <main className="layout-content">{children}</main>
+        </div>
       </div>
-    </div>
+    </PermissionsProvider>
   );
 }

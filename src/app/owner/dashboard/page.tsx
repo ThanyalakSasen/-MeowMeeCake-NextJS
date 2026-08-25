@@ -2,7 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import dayjs from "dayjs";
-import { Spin } from "antd";
+import LoadingSpin from "@/app/components/LoadingSpin";
 import { STATUS_CONFIG, OrderStatus, formatCurrency } from "@/types/orderTypes";
 
 // ==============================================
@@ -216,7 +216,7 @@ export default function DashboardPage() {
   ], [todayRevenue, todayOrderCount, pendingCount, lowStock.length]);
 
   if (loading) {
-    return <div className="py-16 text-center"><Spin /></div>;
+    return <LoadingSpin />;
   }
 
   return (

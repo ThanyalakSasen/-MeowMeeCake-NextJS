@@ -1,7 +1,8 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { Empty, Tag, Spin } from "antd";
+import { Empty, Tag } from "antd";
+import LoadingSpin from "@/app/components/LoadingSpin";
 
 import { useProductionData } from "../useProductionData";
 import {
@@ -51,7 +52,7 @@ export default function ProductionStatusPage() {
   const goToOrder = (id: string) => router.push(`/owner/production/planOrPurchaseOrder/${id}`);
 
   if (loading) {
-    return <div className="py-16 text-center"><Spin /></div>;
+    return <LoadingSpin />;
   }
 
   return (

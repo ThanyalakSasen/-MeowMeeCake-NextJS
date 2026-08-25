@@ -12,6 +12,7 @@ const userController = createCrudController(User, {
     "failed_login_attempts",
     "lockout_until",
   ],
+  menuKey: "employees",
 });
 
 export const { getAll, getById, create, update, remove } = userController;

@@ -6,8 +6,9 @@ import quarterOfYear from "dayjs/plugin/quarterOfYear";
 
 dayjs.extend(quarterOfYear);
 import {
-  DatePicker, Tag, Divider, Table, Statistic, Spin, Empty,
+  DatePicker, Tag, Divider, Table, Statistic, Empty,
 } from "antd";
+import LoadingSpin from "@/app/components/LoadingSpin";
 import type { ColumnsType } from "antd/es/table";
 import { InfoCircleOutlined } from "@ant-design/icons";
 import {
@@ -167,7 +168,7 @@ export default function ProfitLossPage() {
 
   const pnlRows: PnLRow[] = [
     { key: "income_header", label: "รายรับ", amount: 0, type: "subtotal" },
-    { key: "ready_sales", label: "ยอดขายสินค้าพร้อมขาย", amount: readyIncome, type: "income", indent: true },
+    { key: "ready_sales", label: "ยอดขายสินค้าหน้าร้าน", amount: readyIncome, type: "income", indent: true },
     { key: "pre_sales", label: "ยอดขายพรีออเดอร์", amount: preorderIncome, type: "income", indent: true },
     { key: "total_income", label: "รายรับรวม", amount: totalIncome, type: "subtotal" },
     { key: "cogs_header", label: "ต้นทุนสินค้า (COGS)", amount: 0, type: "subtotal" },
@@ -289,13 +290,13 @@ export default function ProfitLossPage() {
         </div>
       ),
     },
-    { title: "ประเภท", dataIndex: "source", key: "source", render: (v: string) => <Tag color={v === "preorder" ? "blue" : "green"} className="!text-xs !py-0 !leading-5">{v === "preorder" ? "พรีออเดอร์" : "พร้อมขาย"}</Tag> },
+    { title: "ประเภท", dataIndex: "source", key: "source", render: (v: string) => <Tag color={v === "preorder" ? "blue" : "green"} className="!text-xs !py-0 !leading-5">{v === "preorder" ? "พรีออเดอร์" : "หน้าร้าน"}</Tag> },
     { title: "รายได้", dataIndex: "revenue", key: "revenue", align: "right" as const, render: (v: number) => <span className="text-xs font-semibold text-brown-800">{fmt(v)}</span> },
     { title: "จำนวน", dataIndex: "qty", key: "qty", align: "right" as const, render: (v: number) => <span className="text-xs text-slate-500">{v} ชิ้น</span> },
   ];
 
   if (loading) {
-    return <div className="py-16 text-center"><Spin /></div>;
+    return <LoadingSpin />;
   }
 
   return (

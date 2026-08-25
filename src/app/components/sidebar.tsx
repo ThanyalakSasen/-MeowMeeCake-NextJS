@@ -1,6 +1,6 @@
 ﻿"use client";
 
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -21,18 +21,21 @@ import {
   ChevronDownIcon,
   ChevronRightIcon,
 } from "@heroicons/react/24/solid";
+import type { MenuKey, MenuPermissionSet } from "@/lib/menuKeys";
 
 // --- Types ---
 
 interface SubItem {
   label: string;
   href: string;
+  menuKey?: MenuKey; // ไม่ระบุ = ไม่ถูกกรองตามสิทธิ์ (แสดงเสมอตราบใด login อยู่)
 }
 
 interface MenuItem {
   label: string;
   icon: React.ElementType;
   href?: string;
+  menuKey?: MenuKey;
   subItems?: SubItem[];
 }
 
@@ -48,19 +51,19 @@ const menuSections: MenuSection[] = [
     sectionLabel: "ภาพรวม",
     items: [
       {
-        label: "รายงานยอดขาย/ความคิดเห็น",
+        label: "รายงานยอดขา & ความคิดเห็น",
         icon: PresentationChartBarIcon,
         subItems: [
-          { label: "รายงานยอดขาย", href: "/owner/reports/sales" },
-          { label: "รายงานความคิดเห็น", href: "/owner/reports/reviews" },
+          { label: "รายงานยอดขาย", href: "/owner/reports/sales", menuKey: "reports" },
+          { label: "รายงานความคิดเห็น", href: "/owner/reports/reviews", menuKey: "reports" },
         ],
       },
       {
         label: "จัดการการเงิน",
         icon: CurrencyDollarIcon,
         subItems: [
-          { label: "บันทึกค่าใช้จ่าย", href: "/owner/finance/expenses" },
-          { label: "สรุปกำไร-ขาดทุน", href: "/owner/finance/summary" },
+          { label: "บันทึกค่าใช้จ่าย", href: "/owner/finance/expenses", menuKey: "reports" },
+          { label: "สรุปกำไร-ขาดทุน", href: "/owner/finance/summary", menuKey: "reports" },
         ],
       },
       {
@@ -77,24 +80,27 @@ const menuSections: MenuSection[] = [
         label: "จัดการข้อมูลสินค้า",
         icon: ShoppingBagIcon,
         href: "/owner/products",
+        menuKey: "products",
       },
       {
         label: "จัดการคำสั่งซื้อ",
         icon: ClipboardDocumentListIcon,
         href: "/owner/orders/manageOrders",
+        menuKey: "orders",
       },
       {
         label: "คำสั่งซื้อหน้าร้าน",
         icon: BuildingStorefrontIcon,
         href: "/owner/orders/OrderInStore",
+        menuKey: "orders",
       },
       {
         label: "จัดการโปรโมชัน",
         icon: TagIcon,
         subItems: [
-          { label: "ตั้งราคาสินค้า", href: "/owner/promotions/pricing" },
-          { label: "คูปอง / ส่วนลด", href: "/owner/promotions/coupons" },
-          { label: "แพ็กเกจพิเศษ", href: "/owner/promotions/bundles" },
+          { label: "ตั้งราคาสินค้า", href: "/owner/promotions/pricing", menuKey: "promotions" },
+          { label: "คูปอง / ส่วนลด", href: "/owner/promotions/coupons", menuKey: "promotions" },
+          // { label: "แพ็กเกจพิเศษ", href: "/owner/promotions/bundles", menuKey: "promotions" },
         ],
       },
     ],
@@ -109,11 +115,13 @@ const menuSections: MenuSection[] = [
           {
             label: "แผนการผลิต / ใบสั่งผลิต",
             href: "/owner/production/planOrPurchaseOrder",
+            menuKey: "production",
           },
-          { label: "สถานะการผลิต", href: "/owner/production/productionstatus" },
+          { label: "สถานะการผลิต", href: "/owner/production/productionstatus", menuKey: "production" },
           {
             label: "ประวัติการผลิต",
             href: "/owner/production/productionhistory",
+            menuKey: "production",
           },
         ],
       },
@@ -121,18 +129,20 @@ const menuSections: MenuSection[] = [
         label: "จัดการข้อมูลวัตถุดิบ",
         icon: BeakerIcon,
         subItems: [
-          { label: "จัดการข้อมูลวัตถุดิบ", href: "/owner/ingredients" },
+          { label: "จัดการข้อมูลวัตถุดิบ", href: "/owner/ingredients", menuKey: "ingredients" },
           {
             label: "จัดการสต็อกวัตถุดิบ",
             href: "/owner/ingredients/ingredientStock",
+            menuKey: "stock",
           },
-          { label: "จัดการหน่วยนับ", href: "/owner/ingredients/units" },
+          { label: "จัดการหน่วยนับ", href: "/owner/ingredients/units", menuKey: "ingredients" },
         ],
       },
       {
         label: "จัดการข้อมูลสูตร",
         icon: BookOpenIcon,
         href: "/owner/recipes",
+        menuKey: "recipes",
       },
     ],
   },
@@ -143,19 +153,21 @@ const menuSections: MenuSection[] = [
         label: "จัดการข้อมูลพนักงาน",
         icon: UserGroupIcon,
         subItems: [
-          { label: "จัดการข้อมูลพนักงาน", href: "/owner/employees" },
+          { label: "จัดการข้อมูลพนักงาน", href: "/owner/employees", menuKey: "employees" },
           {
             label: "จัดการสิทธิ์การเข้าถึง",
             href: "/owner/employees/permissions",
+            menuKey: "employees",
           },
           {
             label: "บันทึกการทำงานของพนักงาน",
             href: "/owner/employees/userLog",
+            menuKey: "employees",
           },
         ],
       },
       {
-        label: "การออกแบบร้านออนไลน์",
+        label: "จัดการแบนเนอร์",
         icon: PaintBrushIcon,
         href: "/owner/store-design",
       },
@@ -165,8 +177,36 @@ const menuSections: MenuSection[] = [
 
 // --- Component ---
 
-export function SidebarWithLogo() {
+export function SidebarWithLogo({
+  onLogout,
+  menuAccess,
+}: {
+  onLogout?: () => void;
+  /** สิทธิ์ของแต่ละ menu_key ตาม role ปัจจุบัน (จาก /api/auth/me) — undefined/null = ยังโหลดไม่เสร็จ
+   *  หรือเป็นเจ้าของร้าน/แอดมิน แสดงทุกเมนูไปก่อน (แค่กรอง UX เท่านั้น ตัวกันจริงอยู่ที่ proxy.ts) */
+  menuAccess?: Record<MenuKey, MenuPermissionSet> | null;
+} = {}) {
   const pathname = usePathname();
+
+  // กรองเมนูตามสิทธิ์ที่มองเห็น — เมนูที่ไม่มี menuKey (เช่น แจ้งเตือน, ออกแบบร้าน) แสดงเสมอ
+  // กลุ่มที่ subItems ถูกกรองจนว่างหมด หรือ section ที่ไม่เหลือ item เลย จะถูกซ่อนทั้งกลุ่ม/หมวดไปด้วย
+  const visibleSections = useMemo(() => {
+    if (!menuAccess) return menuSections;
+    return menuSections
+      .map((section) => ({
+        ...section,
+        items: section.items
+          .map((item) => {
+            if (item.subItems) {
+              const subItems = item.subItems.filter((s) => !s.menuKey || menuAccess[s.menuKey]?.view);
+              return subItems.length > 0 ? { ...item, subItems } : null;
+            }
+            return !item.menuKey || menuAccess[item.menuKey]?.view ? item : null;
+          })
+          .filter((item): item is MenuItem => item !== null),
+      }))
+      .filter((section) => section.items.length > 0);
+  }, [menuAccess]);
 
   // เปิด accordion ของ group ที่ตรงกับ pathname ตอน mount
   const [openKey, setOpenKey] = useState<string | null>(() => {
@@ -208,7 +248,7 @@ export function SidebarWithLogo() {
 
       {/* ─── Menu ─── */}
       <nav className="sidebar-body" aria-label="เมนูหลัก">
-        {menuSections.map(({ sectionLabel, items }, sectionIdx) => (
+        {visibleSections.map(({ sectionLabel, items }, sectionIdx) => (
           <div key={sectionLabel}>
             {sectionIdx > 0 && <div className="sidebar-divider" />}
             <p className="sidebar-section-label">{sectionLabel}</p>
@@ -280,7 +320,7 @@ export function SidebarWithLogo() {
 
       {/* ─── Footer ─── */}
       <div className="sidebar-footer">
-        <button type="button" className="logout-btn">
+        <button type="button" className="logout-btn" onClick={onLogout}>
           <PowerIcon className="menu-icon" aria-hidden="true" />
           ออกจากระบบ
         </button>

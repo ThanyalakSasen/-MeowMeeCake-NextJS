@@ -18,6 +18,7 @@ import {
   Space,
 } from "antd";
 import { alert } from "@/lib/alert";
+import { usePermission } from "@/app/components/PermissionsContext";
 import {
   SaveOutlined,
   TagOutlined,
@@ -283,6 +284,9 @@ function DiscountCell({
 // --- Main Page ---
 
 export default function ProductPricingPage() {
+  // หน้านี้แก้ราคา/ส่วนลดสินค้าโดยยิง PATCH /api/products ตรงๆ (ไม่มี API ของ "promotions" แยก)
+  // จึงเช็คสิทธิ์แก้ไขจาก "products" ให้ตรงกับ API จริง แม้ตัวหน้าเองจะผูก menu_key "promotions" ไว้
+  const { update: canUpdateProducts } = usePermission("products");
   const [products, setProducts] = useState<PricingProduct[]>([]);
   const [categories, setCategories] = useState<string[]>([]);
   const [loading, setLoading] = useState(true);
@@ -512,28 +516,30 @@ export default function ProductPricingPage() {
           <h1 className="text-base font-semibold text-brown-800">ตั้งราคาสินค้า</h1>
           <p className="text-xs text-slate-400 mt-0.5">แก้ไขราคาและส่วนลดของสินค้าแต่ละรายการ</p>
         </div>
-        <div className="flex gap-2 flex-shrink-0">
-          {selectedIds.length > 0 && (
-            <Button
-              icon={<TagOutlined />}
-              onClick={() => openDiscModal(selectedIds)}
-              className="!text-xs !h-8"
-            >
-              ตั้งส่วนลด ({selectedIds.length})
-            </Button>
-          )}
-          <Tooltip title={dirtyCount === 0 ? "ไม่มีรายการที่เปลี่ยนแปลง" : `บันทึก ${dirtyCount} รายการ`}>
-            <Button
-              type="primary"
-              icon={<SaveOutlined />}
-              disabled={dirtyCount === 0}
-              onClick={saveAll}
-              className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs !h-8"
-            >
-              บันทึกทั้งหมด {dirtyCount > 0 && `(${dirtyCount})`}
-            </Button>
-          </Tooltip>
-        </div>
+        {canUpdateProducts && (
+          <div className="flex gap-2 flex-shrink-0">
+            {selectedIds.length > 0 && (
+              <Button
+                icon={<TagOutlined />}
+                onClick={() => openDiscModal(selectedIds)}
+                className="!text-xs !h-8"
+              >
+                ตั้งส่วนลด ({selectedIds.length})
+              </Button>
+            )}
+            <Tooltip title={dirtyCount === 0 ? "ไม่มีรายการที่เปลี่ยนแปลง" : `บันทึก ${dirtyCount} รายการ`}>
+              <Button
+                type="primary"
+                icon={<SaveOutlined />}
+                disabled={dirtyCount === 0}
+                onClick={saveAll}
+                className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs !h-8"
+              >
+                บันทึกทั้งหมด {dirtyCount > 0 && `(${dirtyCount})`}
+              </Button>
+            </Tooltip>
+          </div>
+        )}
       </div>
 
       {/* Stat cards */}

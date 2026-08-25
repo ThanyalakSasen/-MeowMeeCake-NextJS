@@ -8,6 +8,8 @@ import {
   Empty, Alert,
 } from "antd";
 import { alert } from "@/lib/alert";
+import { usePermission } from "@/app/components/PermissionsContext";
+import LoadingSpin from "@/app/components/LoadingSpin";
 import type { ColumnsType } from "antd/es/table";
 import {
   PlusOutlined, EditOutlined, EyeOutlined,
@@ -118,7 +120,7 @@ function mapApiRecipe(
     gradientTo: palette[1],
     subRecipeRefs: raw.components.map((c) => ({
       subRecipeId: c.component_id,
-      name: compMap.get(c.component_id)?.component_name ?? "(ไม่พบ sub-recipe)",
+      name: compMap.get(c.component_id)?.component_name ?? "(ไม่พบสูตรส่วนประกอบ)",
       qty: c.quantity,
       unit: unitMap.get(c.unit_id) ?? "batch",
     })),
@@ -265,7 +267,7 @@ function MainRecipeDrawer({ recipe, subMap, open, onClose }: {
             <ExperimentOutlined className="text-violet-600 flex-shrink-0" />
             <div className="flex-1">
               <p className="text-xs font-medium text-violet-700">{ref.name}</p>
-              <p className="text-xs text-violet-400">Sub-recipe · {sub?.yieldQty} {sub?.yieldUnit}</p>
+              <p className="text-xs text-violet-400">สูตรส่วนประกอบ · {sub?.yieldQty} {sub?.yieldUnit}</p>
             </div>
             <span className="text-xs font-semibold text-violet-600">× {ref.qty}</span>
           </div>
@@ -367,10 +369,10 @@ function MainRecipeModal({ open, editTarget, subRecipes, products, ingredientOpt
         </Form.Item>
 
         <Divider className="!my-3" />
-        <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">Sub-recipe ที่ใช้</p>
+        <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">สูตรส่วนประกอบที่ใช้</p>
         {subRefs.map((ref, i) => (
           <div key={i} className="flex items-center gap-2 mb-2">
-            <Select size="small" className="!flex-1" value={ref.subRecipeId || undefined} placeholder="เลือก Sub-recipe"
+            <Select size="small" className="!flex-1" value={ref.subRecipeId || undefined} placeholder="เลือกสูตรส่วนประกอบ"
               onChange={(v) => updateSubRef(i, "subRecipeId", v)}
               options={subRecipes.map((s) => ({ value:s.id, label:s.name }))} />
             <InputNumber size="small" className="!w-16" min={1} value={ref.qty} onChange={(v) => updateSubRef(i, "qty", v ?? 1)} />
@@ -378,10 +380,10 @@ function MainRecipeModal({ open, editTarget, subRecipes, products, ingredientOpt
             <Button type="text" size="small" danger icon={<MinusOutlined />} onClick={() => removeSubRef(i)} />
           </div>
         ))}
-        <Button size="small" icon={<PlusOutlined />} onClick={addSubRef} className="mb-1">เพิ่ม Sub-recipe</Button>
+        <Button size="small" icon={<PlusOutlined />} onClick={addSubRef} className="mb-1">เพิ่มสูตรส่วนประกอบ</Button>
 
         <Divider className="!my-3" />
-        <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">วัตถุดิบเพิ่มเติม (ที่ไม่ผ่าน Sub-recipe)</p>
+        <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">วัตถุดิบเพิ่มเติม (ที่ไม่ผ่านสูตรส่วนประกอบ)</p>
         <IngredientEditor ingredients={ingredients} options={ingredientOptions} unitOptions={unitOptions} onChange={setIngredients} />
 
         <Divider className="!my-3" />
@@ -401,6 +403,7 @@ function MainRecipeModal({ open, editTarget, subRecipes, products, ingredientOpt
 function MainRecipeCard({ recipe, onView, onEdit, onDelete }: {
   recipe: MainRecipe; onView:(r:MainRecipe)=>void; onEdit:(r:MainRecipe)=>void; onDelete:(id:string)=>void;
 }) {
+  const { update: canUpdate, delete: canDelete } = usePermission("recipes");
   const hours = Math.floor(recipe.durationMinutes / 60);
   const mins  = recipe.durationMinutes % 60;
   return (
@@ -419,7 +422,7 @@ function MainRecipeCard({ recipe, onView, onEdit, onDelete }: {
             </div>
           </div>
           <Tag color={recipe.productType === "ready" ? "success" : "processing"} className="!text-xs !py-0 !leading-4 !m-0">
-            {recipe.productType === "ready" ? "พร้อมขาย" : "พรีออเดอร์"}
+            {recipe.productType === "ready" ? "หน้าร้าน" : "พรีออเดอร์"}
           </Tag>
         </div>
       </div>
@@ -454,12 +457,16 @@ function MainRecipeCard({ recipe, onView, onEdit, onDelete }: {
           <Tooltip title="ดูรายละเอียด">
             <Button type="text" size="small" icon={<EyeOutlined />} onClick={() => onView(recipe)} className="!text-slate-400 hover:!text-slate-700 !w-6 !h-6" />
           </Tooltip>
-          <Tooltip title="แก้ไข">
-            <Button type="text" size="small" icon={<EditOutlined />} onClick={() => onEdit(recipe)} className="!text-slate-400 hover:!text-slate-700 !w-6 !h-6" />
-          </Tooltip>
-          <Popconfirm title="ลบสูตรนี้?" onConfirm={() => onDelete(recipe.id)} okText="ลบ" cancelText="ยกเลิก" okButtonProps={{ danger:true }}>
-            <Button type="text" size="small" icon={<DeleteOutlined />} className="!text-slate-400 hover:!text-red-500 !w-6 !h-6" />
-          </Popconfirm>
+          {canUpdate && (
+            <Tooltip title="แก้ไข">
+              <Button type="text" size="small" icon={<EditOutlined />} onClick={() => onEdit(recipe)} className="!text-slate-400 hover:!text-slate-700 !w-6 !h-6" />
+            </Tooltip>
+          )}
+          {canDelete && (
+            <Popconfirm title="ลบสูตรนี้?" onConfirm={() => onDelete(recipe.id)} okText="ลบ" cancelText="ยกเลิก" okButtonProps={{ danger:true }}>
+              <Button type="text" size="small" icon={<DeleteOutlined />} className="!text-slate-400 hover:!text-red-500 !w-6 !h-6" />
+            </Popconfirm>
+          )}
         </div>
       </div>
     </div>
@@ -494,9 +501,9 @@ function SubRecipeModal({ open, editTarget, ingredientOptions, unitOptions, yiel
 
   return (
     <Modal
-      title={editTarget ? `แก้ไข Sub-recipe — ${editTarget.name}` : "สร้าง Sub-recipe ใหม่"}
+      title={editTarget ? `แก้ไขสูตรส่วนประกอบ — ${editTarget.name}` : "สร้างสูตรส่วนประกอบใหม่"}
       open={open} onCancel={() => { form.resetFields(); setIngredients([]); setSteps([]); onClose(); }}
-      onOk={handleOk} okText={editTarget ? "บันทึก" : "สร้าง Sub-recipe"} cancelText="ยกเลิก"
+      onOk={handleOk} okText={editTarget ? "บันทึก" : "สร้างสูตรส่วนประกอบ"} cancelText="ยกเลิก"
       okButtonProps={{ icon:<SaveOutlined />, className:"!bg-brown-800 !border-brown-800 hover:!bg-brown-900" }}
       width={560} destroyOnHidden
     >
@@ -504,7 +511,7 @@ function SubRecipeModal({ open, editTarget, ingredientOptions, unitOptions, yiel
       <Form form={form} layout="vertical" size="small"
         initialValues={editTarget ? { name:editTarget.name, category:editTarget.category, yieldQty:editTarget.yieldQty, yieldUnit:editTarget.yieldUnit, costPerBatch:editTarget.costPerBatch, note:editTarget.note } : {}}>
         <div className="grid grid-cols-2 gap-3">
-          <Form.Item name="name" label="ชื่อ Sub-recipe" rules={[{ required:true }]}>
+          <Form.Item name="name" label="ชื่อสูตรส่วนประกอบ" rules={[{ required:true }]}>
             <Input placeholder="เช่น เนื้อเค้กช็อกโกแลต" />
           </Form.Item>
           <Form.Item name="category" label="หมวดหมู่" rules={[{ required:true }]}>
@@ -536,6 +543,7 @@ function SubRecipeModal({ open, editTarget, ingredientOptions, unitOptions, yiel
 // ============================================================
 
 export default function RecipePage() {
+  const { create: canCreate, update: canUpdate, delete: canDelete } = usePermission("recipes");
   const [mainRecipes, setMainRecipes] = useState<MainRecipe[]>([]);
   const [subRecipes,  setSubRecipes]  = useState<SubRecipe[]>([]);
   const [products, setProducts] = useState<{ id: string; name: string; emoji: string; productType: "ready" | "preorder" }[]>([]);
@@ -708,9 +716,9 @@ export default function RecipePage() {
         : await fetch("/api/components", { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) });
       if (!res.ok) throw new Error();
       await loadAll();
-      alert.success(subEditTarget ? "แก้ไข Sub-recipe เรียบร้อยแล้ว" : "สร้าง Sub-recipe เรียบร้อยแล้ว");
+      alert.success(subEditTarget ? "แก้ไขสูตรส่วนประกอบเรียบร้อยแล้ว" : "สร้างสูตรส่วนประกอบเรียบร้อยแล้ว");
     } catch {
-      alert.error("บันทึก Sub-recipe ไม่สำเร็จ");
+      alert.error("บันทึกสูตรส่วนประกอบไม่สำเร็จ");
     }
     setSubFormOpen(false);
   };
@@ -719,9 +727,9 @@ export default function RecipePage() {
       const res = await fetch(`/api/components/${id}`, { method: "DELETE" });
       if (!res.ok) throw new Error();
       setSubRecipes((p) => p.filter((s) => s.id !== id));
-      alert.success("ลบ Sub-recipe เรียบร้อยแล้ว");
+      alert.success("ลบสูตรส่วนประกอบเรียบร้อยแล้ว");
     } catch {
-      alert.error("ลบ Sub-recipe ไม่สำเร็จ (อาจมีสูตรหลักใช้อยู่)");
+      alert.error("ลบสูตรส่วนประกอบไม่สำเร็จ (อาจมีสูตรหลักใช้อยู่)");
     }
   };
 
@@ -735,7 +743,7 @@ export default function RecipePage() {
   // Sub-recipe columns
   const subColumns: ColumnsType<SubRecipe> = [
     {
-      title: "ชื่อ Sub-recipe", key:"name",
+      title: "ชื่อสูตรส่วนประกอบ", key:"name",
       render: (_,r) => (<div><p className="text-xs font-medium text-brown-800">{r.name}</p><p className="text-xs text-slate-400 font-mono">{r.sku}</p></div>),
     },
     {
@@ -765,8 +773,8 @@ export default function RecipePage() {
   ];
 
   const subRowActions: DataTableAction<SubRecipe>[] = [
-    { key:"edit",   icon:<EditOutlined />,   tooltip:"แก้ไข", onClick:(r) => { setSubEditTarget(r); setSubFormOpen(true); } },
-    { key:"delete", icon:<DeleteOutlined />, tooltip:"ลบ",    danger:true, onClick:(r) => handleSubDelete(r.id) },
+    ...(canUpdate ? [{ key:"edit",   icon:<EditOutlined />,   tooltip:"แก้ไข", onClick:(r: SubRecipe) => { setSubEditTarget(r); setSubFormOpen(true); } }] : []),
+    ...(canDelete ? [{ key:"delete", icon:<DeleteOutlined />, tooltip:"ลบ",    danger:true, onClick:(r: SubRecipe) => handleSubDelete(r.id) }] : []),
   ];
 
   const filteredSub = useMemo(() => subRecipes.filter((s) => {
@@ -781,19 +789,21 @@ export default function RecipePage() {
       {/* ===== Recipe Content ===== */}
 
       <div className="flex items-start justify-between mb-5">
-        <div><h1 className="text-base font-semibold text-brown-800">จัดการสูตร</h1><p className="text-xs text-slate-400 mt-0.5">สูตรหลักผูกกับสินค้า และ Sub-recipe ที่นำไปใช้ซ้ำ</p></div>
-        <Button type="primary" icon={<PlusOutlined />}
-          onClick={() => activeTab === "main" ? (setMainEditTarget(null), setMainFormOpen(true)) : (setSubEditTarget(null), setSubFormOpen(true))}
-          className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs !h-8">
-          {activeTab === "main" ? "สร้างสูตรหลัก" : "สร้าง Sub-recipe"}
-        </Button>
+        <div><h1 className="text-base font-semibold text-brown-800">จัดการสูตร</h1><p className="text-xs text-slate-400 mt-0.5">สูตรหลักผูกกับสินค้า และสูตรส่วนประกอบที่นำไปใช้ซ้ำ</p></div>
+        {canCreate && (
+          <Button type="primary" icon={<PlusOutlined />}
+            onClick={() => activeTab === "main" ? (setMainEditTarget(null), setMainFormOpen(true)) : (setSubEditTarget(null), setSubFormOpen(true))}
+            className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs !h-8">
+            {activeTab === "main" ? "สร้างสูตรหลัก" : "สร้างสูตรส่วนประกอบ"}
+          </Button>
+        )}
       </div>
 
       {/* Tab bar */}
       <div className="flex bg-white border border-slate-200 rounded-lg overflow-hidden w-fit mb-5" role="tablist">
         {[
           { key: "main", label: `สูตรหลัก (${mainRecipes.length})` },
-          { key: "sub",  label: `Sub-recipe (${subRecipes.length})` },
+          { key: "sub",  label: `สูตรส่วนประกอบ (${subRecipes.length})` },
         ].map((t) => (
           <button
             key={t.key}
@@ -819,12 +829,12 @@ export default function RecipePage() {
           <div className="grid grid-cols-5 gap-2 mb-5">
             <StatCard label="สูตรหลักทั้งหมด" value={mainRecipes.length}                                           sub="สูตร" />
             <StatCard label="ผูกสินค้าแล้ว"    value={mainRecipes.length}                                           sub={`จาก ${products.length} สินค้า`} color="#15803d" />
-            <StatCard label="ใช้ Sub-recipe"    value={mainRecipes.filter((r) => r.subRecipeRefs.length > 0).length} sub="สูตร"        color="#7c3aed" />
+            <StatCard label="ใช้สูตรส่วนประกอบ"    value={mainRecipes.filter((r) => r.subRecipeRefs.length > 0).length} sub="สูตร"        color="#7c3aed" />
             <StatCard label="ต้นทุนเฉลี่ย"     value={mainRecipes.length > 0 ? `฿${Math.round(mainRecipes.reduce((s,r) => s+r.costPerBatch,0) / mainRecipes.length)}` : "—"} sub="/batch" />
             <StatCard label="ยังไม่มีสูตร"     value={productsWithoutRecipe.length}                          sub="สินค้า"      color="#b45309" />
           </div>
 
-          {loading && <div className="py-16 text-center text-sm text-slate-400">กำลังโหลดข้อมูลสูตร...</div>}
+          {loading && <LoadingSpin />}
 
           {/* Products without recipe alert */}
           {productsWithoutRecipe.length > 0 && (
@@ -842,7 +852,7 @@ export default function RecipePage() {
               className="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs text-slate-700 outline-none placeholder:text-slate-400 focus:border-slate-400 max-w-[220px]"
             />
             <Select size="small" value={mainTypeFilter} onChange={setMainTypeFilter} className="!w-36"
-              options={[{ value:"all", label:"ทุกประเภท" }, { value:"ready", label:"พร้อมขาย" }, { value:"preorder", label:"พรีออเดอร์" }]} />
+              options={[{ value:"all", label:"ทุกประเภท" }, { value:"ready", label:"หน้าร้าน" }, { value:"preorder", label:"พรีออเดอร์" }]} />
           </div>
 
           {/* Recipe Grid */}
@@ -857,12 +867,14 @@ export default function RecipePage() {
                   onDelete={handleMainDelete} />
               ))}
               {/* Add card */}
-              <button type="button" onClick={() => { setMainEditTarget(null); setMainFormOpen(true); }}
-                className="border-2 border-dashed border-slate-200 rounded-xl flex items-center justify-center flex-col gap-2 min-h-[200px] hover:border-slate-400 hover:bg-slate-50 transition-all text-slate-400 hover:text-slate-600">
-                <PlusOutlined className="text-2xl" />
-                <span className="text-xs font-medium">สร้างสูตรหลักใหม่</span>
-                <span className="text-xs text-center px-4 leading-relaxed">ผูกสูตรกับสินค้า<br />เพื่อตัดสต็อกอัตโนมัติ</span>
-              </button>
+              {canCreate && (
+                <button type="button" onClick={() => { setMainEditTarget(null); setMainFormOpen(true); }}
+                  className="border-2 border-dashed border-slate-200 rounded-xl flex items-center justify-center flex-col gap-2 min-h-[200px] hover:border-slate-400 hover:bg-slate-50 transition-all text-slate-400 hover:text-slate-600">
+                  <PlusOutlined className="text-2xl" />
+                  <span className="text-xs font-medium">สร้างสูตรหลักใหม่</span>
+                  <span className="text-xs text-center px-4 leading-relaxed">ผูกสูตรกับสินค้า<br />เพื่อตัดสต็อกอัตโนมัติ</span>
+                </button>
+              )}
             </div>
           )}
         </div>
@@ -873,17 +885,17 @@ export default function RecipePage() {
         <div>
           {/* Stats */}
           <div className="grid grid-cols-4 gap-2 mb-5">
-            <StatCard label="Sub-recipe ทั้งหมด" value={subRecipes.length}                                                  sub="สูตร" />
+            <StatCard label="สูตรส่วนประกอบทั้งหมด" value={subRecipes.length}                                                  sub="สูตร" />
             <StatCard label="นำไปใช้แล้ว"         value={subRecipes.filter((s) => s.usedInRecipeIds.length > 0).length}     sub={`จาก ${subRecipes.length}`}      color="#7c3aed" />
             <StatCard label="ต้นทุนเฉลี่ย"        value={`฿${Math.round(subRecipes.reduce((s,r)=>s+r.costPerBatch,0)/subRecipes.length)}`} sub="/batch" />
-            <StatCard label="วัตถุดิบที่ใช้"       value={new Set(subRecipes.flatMap((s) => s.ingredients.map((i) => i.ingredientId))).size} sub="รายการ" />
+            {/* <StatCard label="วัตถุดิบที่ใช้"       value={new Set(subRecipes.flatMap((s) => s.ingredients.map((i} sub="รายการ" /> */}
           </div>
 
           <DataTable<SubRecipe>
             data={filteredSub}
             columns={subColumns}
             searchFields={["name", "sku"]}
-            searchPlaceholder="ค้นหา Sub-recipe..."
+            searchPlaceholder="ค้นหาสูตรส่วนประกอบ..."
             rowActions={subRowActions}
             selectable
             scrollX={720}

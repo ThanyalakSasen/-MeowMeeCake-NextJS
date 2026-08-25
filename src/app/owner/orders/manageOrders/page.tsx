@@ -7,6 +7,8 @@ import {
   Button, Segmented, Drawer, Steps, Divider, Tag, Select, Alert, Image, Tooltip,
 } from "antd";
 import { alert } from "@/lib/alert";
+import { usePermission } from "@/app/components/PermissionsContext";
+import LoadingSpin from "@/app/components/LoadingSpin";
 import { DownloadOutlined, EyeOutlined, CloseOutlined } from "@ant-design/icons";
 import dayjs from "dayjs";
 import type { ColumnsType } from "antd/es/table";
@@ -111,6 +113,7 @@ function mapPreorder(
 function OrderDetailDrawer({ order, open, onClose, onVerifyPayment }: {
   order: Order | null; open: boolean; onClose: () => void; onVerifyPayment: (order: Order) => void;
 }) {
+  const { approve: canApprovePayment } = usePermission("payments");
   if (!order) return null;
   const flow = getStatusFlow(order.type);
   const currentIdx = flow.indexOf(order.status as never);
@@ -167,7 +170,7 @@ function OrderDetailDrawer({ order, open, onClose, onVerifyPayment }: {
         <div className="flex flex-col gap-2">
           <div className="flex items-center justify-between">
             <span className="text-xs text-slate-400">ประเภท</span>
-            <span className="text-xs font-medium text-slate-700">{order.type === "ready" ? "พร้อมขาย" : "พรีออเดอร์"}</span>
+            <span className="text-xs font-medium text-slate-700">{order.type === "ready" ? "หน้าร้าน" : "พรีออเดอร์"}</span>
           </div>
           <div className="flex items-center justify-between">
             <span className="text-xs text-slate-400">การชำระเงิน</span>
@@ -212,14 +215,16 @@ function OrderDetailDrawer({ order, open, onClose, onVerifyPayment }: {
                 ) : (
                   <>
                     <p className="text-xs text-amber-600 font-medium mb-1.5">ลูกค้าแนบสลิปแล้ว รอตรวจสอบ</p>
-                    <Button
-                      size="small"
-                      type="primary"
-                      className="!text-xs !h-7 !bg-brown-800 !border-brown-800 hover:!bg-brown-900"
-                      onClick={() => onVerifyPayment(order)}
-                    >
-                      ยืนยันการชำระเงิน
-                    </Button>
+                    {canApprovePayment && (
+                      <Button
+                        size="small"
+                        type="primary"
+                        className="!text-xs !h-7 !bg-brown-800 !border-brown-800 hover:!bg-brown-900"
+                        onClick={() => onVerifyPayment(order)}
+                      >
+                        ยืนยันการชำระเงิน
+                      </Button>
+                    )}
                   </>
                 )}
               </div>
@@ -247,6 +252,7 @@ function OrderListPanel({
 }: {
   orders: Order[]; type: OrderType; onUpdate: (orders: Order[]) => void; onViewDetail: (o: Order) => void;
 }) {
+  const { update: canUpdate } = usePermission("orders");
   const [statusFilter, setStatusFilter] = useState<OrderStatus | "all">("all");
   const [paymentFilter, setPaymentFilter] = useState<PaymentStatus | "all">("all");
 
@@ -345,7 +351,7 @@ function OrderListPanel({
       PAYMENT_STATUS_CONFIG[o.paymentStatus].label,
       ...(type === "preorder" ? [o.leadTimeDays ?? ""] : []),
     ]);
-    exportToCsv(`คำสั่งซื้อ_${type === "ready" ? "พร้อมขาย" : "พรีออเดอร์"}_${dayjs().format("YYYYMMDD")}`, headers, rows);
+    exportToCsv(`คำสั่งซื้อ_${type === "ready" ? "หน้าร้าน" : "พรีออเดอร์"}_${dayjs().format("YYYYMMDD")}`, headers, rows);
     alert.success(`Export คำสั่งซื้อ ${filtered.length} รายการเรียบร้อยแล้ว`);
   };
 
@@ -497,8 +503,8 @@ function OrderListPanel({
 
   const rowActions: DataTableAction<Order>[] = [
     { key: "view",   icon: <EyeOutlined />,  tooltip: "ดูรายละเอียด",  onClick: (r) => onViewDetail(r) },
-    { key: "cancel", icon: <CloseOutlined />, tooltip: "ยกเลิกออเดอร์", danger: true,
-      hidden: (r) => isFinalStatus(r.status), onClick: (r) => handleCancel(r) },
+    ...(canUpdate ? [{ key: "cancel", icon: <CloseOutlined />, tooltip: "ยกเลิกออเดอร์", danger: true,
+      hidden: (r: Order) => isFinalStatus(r.status), onClick: (r: Order) => handleCancel(r) }] : []),
   ];
 
   return (
@@ -703,13 +709,13 @@ export default function OrderManagePage() {
         onChange={(v) => setActiveTab(v as OrderType)}
         className="mb-5"
         options={[
-          { label: `สินค้าพร้อมขาย (${readyCount})`,     value: "ready"    },
+          { label: `หน้าร้าน (${readyCount})`,     value: "ready"    },
           { label: `สินค้าพรีออเดอร์ (${preorderCount})`, value: "preorder" },
         ]}
       />
 
       {loading ? (
-        <div className="py-16 text-center text-sm text-slate-400">กำลังโหลดข้อมูลคำสั่งซื้อ...</div>
+        <LoadingSpin />
       ) : (
         <OrderListPanel
           orders={orders}

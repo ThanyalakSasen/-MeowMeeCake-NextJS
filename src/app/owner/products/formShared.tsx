@@ -293,7 +293,7 @@ export function ProductFormFields({
                   }`}
                 >
                   <p className={`text-xs font-medium ${form.product_type === t ? "text-brown-800" : "text-slate-700"}`}>
-                    {t === "ready" ? "พร้อมขาย (Ready)" : "พรีออเดอร์ (Pre-order)"}
+                    {t === "ready" ? "หน้าร้าน (In-Store)" : "พรีออเดอร์ (Pre-order)"}
                   </p>
                   <p className="text-xs text-slate-400 mt-0.5">
                     {t === "ready"
@@ -473,7 +473,7 @@ export function ProductFormFields({
                   ? "bg-green-50 text-green-700"
                   : "bg-blue-50 text-blue-700"
               }`}>
-                {form.product_type === "ready" ? "พร้อมขาย" : "พรีออเดอร์"}
+                {form.product_type === "ready" ? "หน้าร้าน" : "พรีออเดอร์"}
               </span>
             </div>
             <div className="flex items-center justify-between">

@@ -3,6 +3,8 @@
 import { useEffect, useState, useRef } from "react";
 import { useRouter } from "next/navigation";
 import { alert } from "@/lib/alert";
+import { useRequirePermission } from "@/app/components/PermissionsContext";
+import LoadingSpin from "@/app/components/LoadingSpin";
 import {
   ProductFormFields,
   ProductForm, EMPTY_PRODUCT_FORM, OptionItem,
@@ -10,6 +12,7 @@ import {
 } from "../formShared";
 
 export default function AddProductPage() {
+  useRequirePermission("products", "create");
   const router = useRouter();
   const [form, setForm] = useState<ProductForm>(EMPTY_PRODUCT_FORM);
   const [images, setImages] = useState<string[]>([]);
@@ -95,7 +98,7 @@ export default function AddProductPage() {
       </div>
 
       {loadingOptions ? (
-        <div className="py-16 text-center text-sm text-slate-400">กำลังโหลดข้อมูล...</div>
+        <LoadingSpin />
       ) : (
         <form onSubmit={handleSubmit} noValidate>
           <ProductFormFields

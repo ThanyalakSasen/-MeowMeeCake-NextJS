@@ -3,11 +3,13 @@
 import { useEffect, useMemo, useState } from "react";
 import {
   Button, Modal, Form, Input, Select, Checkbox,
-  Popconfirm, Empty, Spin, Tag,
+  Popconfirm, Empty, Tag,
 } from "antd";
 import { alert } from "@/lib/alert";
 import { PlusOutlined, EditOutlined, DeleteOutlined } from "@ant-design/icons";
 import { isIngredientUnit, isProductUnit, UNIT_TYPE_LABELS, UNIT_TYPE_OPTIONS } from "@/lib/unitContext";
+import { usePermission } from "@/app/components/PermissionsContext";
+import LoadingSpin from "@/app/components/LoadingSpin";
 
 // ==============================================
 // จัดการหน่วยนับ — แยกให้ชัดเจนระหว่าง "หน่วยวัตถุดิบ/สูตร" กับ "หน่วยสินค้า"
@@ -42,6 +44,7 @@ function UnitListCard({
   title: string; description: string; units: UnitRow[];
   onAdd: () => void; onEdit: (u: UnitRow) => void; onDelete: (u: UnitRow) => void;
 }) {
+  const { create: canCreate, update: canUpdate, delete: canDelete } = usePermission("ingredients");
   return (
     <div className="bg-white border border-slate-100 rounded-xl overflow-hidden">
       <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
@@ -49,7 +52,9 @@ function UnitListCard({
           <p className="text-sm font-semibold text-brown-800">{title}</p>
           <p className="text-xs text-slate-400 mt-0.5">{description}</p>
         </div>
-        <Button size="small" icon={<PlusOutlined />} onClick={onAdd} className="!text-xs !h-8">เพิ่มหน่วย</Button>
+        {canCreate && (
+          <Button size="small" icon={<PlusOutlined />} onClick={onAdd} className="!text-xs !h-8">เพิ่มหน่วย</Button>
+        )}
       </div>
       {units.length === 0 ? (
         <Empty description="ยังไม่มีหน่วยในกลุ่มนี้" className="py-10" />
@@ -67,12 +72,18 @@ function UnitListCard({
                 </div>
                 <p className="text-xs text-slate-400 mt-0.5">{UNIT_TYPE_LABELS[u.type] ?? u.type}</p>
               </div>
-              <div className="flex items-center gap-1 flex-shrink-0">
-                <Button type="text" size="small" icon={<EditOutlined />} onClick={() => onEdit(u)} className="!text-slate-400 hover:!text-slate-700 !w-7 !h-7" aria-label={`แก้ไข ${u.name}`} />
-                <Popconfirm title="ลบหน่วยนี้?" description="รายการที่เคยใช้หน่วยนี้จะยังอยู่ แต่จะไม่แสดงชื่อหน่วยอีกต่อไป" onConfirm={() => onDelete(u)} okText="ลบ" cancelText="ยกเลิก" okButtonProps={{ danger: true }}>
-                  <Button type="text" size="small" danger icon={<DeleteOutlined />} className="!w-7 !h-7" aria-label={`ลบ ${u.name}`} />
-                </Popconfirm>
-              </div>
+              {(canUpdate || canDelete) && (
+                <div className="flex items-center gap-1 flex-shrink-0">
+                  {canUpdate && (
+                    <Button type="text" size="small" icon={<EditOutlined />} onClick={() => onEdit(u)} className="!text-slate-400 hover:!text-slate-700 !w-7 !h-7" aria-label={`แก้ไข ${u.name}`} />
+                  )}
+                  {canDelete && (
+                    <Popconfirm title="ลบหน่วยนี้?" description="รายการที่เคยใช้หน่วยนี้จะยังอยู่ แต่จะไม่แสดงชื่อหน่วยอีกต่อไป" onConfirm={() => onDelete(u)} okText="ลบ" cancelText="ยกเลิก" okButtonProps={{ danger: true }}>
+                      <Button type="text" size="small" danger icon={<DeleteOutlined />} className="!w-7 !h-7" aria-label={`ลบ ${u.name}`} />
+                    </Popconfirm>
+                  )}
+                </div>
+              )}
             </li>
           ))}
         </ul>
@@ -229,7 +240,7 @@ export default function UnitsPage() {
   };
 
   if (loading) {
-    return <div className="py-16 text-center"><Spin /></div>;
+    return <LoadingSpin />;
   }
 
   return (

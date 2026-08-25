@@ -24,8 +24,7 @@ export interface NotificationItem {
   read: boolean;
 }
 
-export interface ActorOption {
-  id: string;
+export interface CurrentUser {
   name: string;
   roleLabel: string;
 }
@@ -34,9 +33,8 @@ interface NavbarProps {
   onToggleSidebar: () => void;
   breadcrumbs: BreadcrumbItem[];
   notifications?: NotificationItem[];
-  actorOptions?: ActorOption[];
-  actorId?: string | null;
-  onActorChange?: (id: string) => void;
+  currentUser?: CurrentUser | null;
+  onLogout?: () => void;
 }
 
 function initialsOf(name: string): string {
@@ -51,9 +49,8 @@ export default function Navbar({
   onToggleSidebar,
   breadcrumbs,
   notifications = [],
-  actorOptions = [],
-  actorId = null,
-  onActorChange,
+  currentUser = null,
+  onLogout,
 }: NavbarProps) {
   const [isMobile, setIsMobile] = useState<boolean>(false);
   const [dropdownOpen, setDropdownOpen] = useState<boolean>(false);
@@ -61,9 +58,8 @@ export default function Navbar({
   const dropdownRef = useRef<HTMLDivElement>(null);
   const actorMenuRef = useRef<HTMLDivElement>(null);
 
-  const currentActor = actorOptions.find((a) => a.id === actorId) ?? null;
-  const displayName = currentActor?.name ?? "เลือกผู้ใช้งาน";
-  const displayInitials = currentActor ? initialsOf(currentActor.name) : "?";
+  const displayName = currentUser?.name ?? "…";
+  const displayInitials = currentUser ? initialsOf(currentUser.name) : "?";
 
   const unreadCount = notifications.filter((n) => !n.read).length;
   const hasUnread = unreadCount > 0;
@@ -196,15 +192,15 @@ export default function Navbar({
 
         <div className="navbar-divider" />
 
-        {/* Actor switcher — เลือก "ผู้ใช้งานปัจจุบัน" เพื่อบันทึกลง audit log (ระบบยังไม่มี session จริง) */}
+        {/* ผู้ใช้งานที่ login อยู่จริง (จาก session cookie) — คลิกเพื่อออกจากระบบ */}
         <div style={{ position: "relative" }} ref={actorMenuRef}>
           <button
             type="button"
             className="navbar-actor-btn"
             onClick={() => setActorMenuOpen((p) => !p)}
-            aria-label={`ผู้ใช้งานปัจจุบัน: ${displayName} — คลิกเพื่อสลับผู้ใช้งาน`}
+            aria-label={`ผู้ใช้งานปัจจุบัน: ${displayName} — คลิกเพื่อดูตัวเลือก`}
             aria-expanded={actorMenuOpen}
-            title="สลับผู้ใช้งาน"
+            title={displayName}
           >
             <span className="owner-avatar">{displayInitials}</span>
             <span className="owner-name">{displayName}</span>
@@ -213,36 +209,35 @@ export default function Navbar({
           {actorMenuOpen && (
             <div className="notif-dropdown" style={{ right: 0 }}>
               <div className="notif-dropdown-header">
-                <span className="notif-dropdown-title">สลับผู้ใช้งาน</span>
+                <span className="notif-dropdown-title">บัญชีผู้ใช้งาน</span>
               </div>
-              {actorOptions.length > 0 ? (
-                <ul className="notif-list">
-                  {actorOptions.map((a) => (
-                    <li key={a.id}>
-                      <button
-                        type="button"
-                        onClick={() => { onActorChange?.(a.id); setActorMenuOpen(false); }}
-                        className={`notif-item${a.id === actorId ? " unread" : ""}`}
-                        style={{ width: "100%", textAlign: "left", cursor: "pointer", background: "none", border: "none" }}
-                      >
-                        <span
-                          className="owner-avatar"
-                          style={{ width: "1.75rem", height: "1.75rem", fontSize: "0.7rem" }}
-                          aria-hidden="true"
-                        >
-                          {initialsOf(a.name)}
-                        </span>
-                        <div className="notif-item-body">
-                          <p className="notif-item-message">{a.name}</p>
-                          <p className="notif-item-time">{a.roleLabel}</p>
-                        </div>
-                      </button>
-                    </li>
-                  ))}
-                </ul>
+              {currentUser ? (
+                <div className="notif-item" style={{ width: "100%" }}>
+                  <span
+                    className="owner-avatar"
+                    style={{ width: "1.75rem", height: "1.75rem", fontSize: "0.7rem" }}
+                    aria-hidden="true"
+                  >
+                    {displayInitials}
+                  </span>
+                  <div className="notif-item-body">
+                    <p className="notif-item-message">{currentUser.name}</p>
+                    <p className="notif-item-time">{currentUser.roleLabel}</p>
+                  </div>
+                </div>
               ) : (
-                <p className="notif-empty">ไม่พบผู้ใช้งาน</p>
+                <p className="notif-empty">ไม่พบข้อมูลผู้ใช้งาน</p>
               )}
+              <div className="notif-dropdown-footer">
+                <button
+                  type="button"
+                  onClick={() => { setActorMenuOpen(false); onLogout?.(); }}
+                  className="notif-history-link"
+                  style={{ width: "100%", cursor: "pointer", background: "none", border: "none" }}
+                >
+                  ออกจากระบบ
+                </button>
+              </div>
             </div>
           )}
         </div>

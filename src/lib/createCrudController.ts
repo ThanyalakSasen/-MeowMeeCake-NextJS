@@ -9,13 +9,15 @@ import { NextRequest, NextResponse } from "next/server";
 import dbConnect from "@/lib/dbConnect";
 import UserLogModel from "@/models/userLogModel";
 import { entityLabelTh, ACTION_VERB_TH } from "@/lib/entityLabels";
+import { SESSION_COOKIE, verifySession } from "@/lib/session";
+import { isUnrestrictedRole, hasMenuPermission, type MenuKey } from "@/lib/menuAccess";
 
 // ─────────────────────────────────────────────────────────────
 // Audit log อัตโนมัติ — ทุก create/update/remove ที่ผ่าน factory นี้
-// จะถูกบันทึกลง UserLogs โดยอัตโนมัติ โดยอ่าน "ผู้ใช้งานปัจจุบัน" จาก
-// cookie mmc_actor_id (ตั้งค่าโดย ActorSwitcher ใน Navbar — ระบบนี้ยังไม่มี
-// session/auth จริง จึงใช้ cookie นี้แทนตัวระบุผู้ใช้งานที่กำลังใช้งานอยู่)
-// ถ้าไม่มี cookie (เช่น เรียก API ตรงๆ) จะข้ามการบันทึกเงียบๆ ไม่บล็อกการทำงานหลัก
+// จะถูกบันทึกลง UserLogs โดยอัตโนมัติ โดยอ่าน "ผู้ใช้งานปัจจุบัน" จาก session
+// cookie (mmc_session, httpOnly + เซ็นด้วย JWT — ตั้งค่าตอน login ที่ /api/auth/login
+// เท่านั้น แก้ไขค่าจากฝั่ง client ไม่ได้) ถ้าไม่มี/หมดอายุ (เช่น เรียก API ตรงๆ โดยไม่ได้
+// login) จะข้ามการบันทึกเงียบๆ ไม่บล็อกการทำงานหลัก
 // ─────────────────────────────────────────────────────────────
 function serialize<T>(doc: T): unknown {
   return JSON.parse(JSON.stringify(doc));
@@ -46,6 +48,33 @@ function getClientIp(req: NextRequest): string | null {
   return null;
 }
 
+// ─────────────────────────────────────────────────────────────
+// เช็คสิทธิ์ create/update/delete เทียบกับ Permissions ของ role ผู้ใช้งาน — ทำงานเฉพาะ resource
+// ที่ระบุ options.menuKey ไว้เท่านั้น (ไม่ระบุ = ข้ามการเช็คทั้งหมด พฤติกรรมเดิมทุกประการ)
+// ต้อง login อยู่ด้วยเสมอถ้า resource นี้ผูก menuKey ไว้ — เจ้าของร้าน/แอดมินข้ามการเช็คสิทธิ์เสมอ
+// คืนค่า NextResponse (401/403) ถ้าไม่ผ่าน ให้ caller return ทันที, null = ผ่าน ทำรายการต่อได้
+// ─────────────────────────────────────────────────────────────
+async function requirePermission(
+  req: NextRequest,
+  menuKey: MenuKey | undefined,
+  action: "create" | "update" | "delete"
+): Promise<NextResponse | null> {
+  if (!menuKey) return null;
+  const session = verifySession(req.cookies.get(SESSION_COOKIE)?.value);
+  if (!session) {
+    return NextResponse.json({ message: "กรุณาเข้าสู่ระบบก่อนทำรายการ" }, { status: 401 });
+  }
+  if (isUnrestrictedRole(session.roleType)) return null;
+  const allowed = await hasMenuPermission(session.roleId, menuKey, action);
+  if (!allowed) {
+    return NextResponse.json(
+      { message: "คุณไม่มีสิทธิ์ทำรายการนี้ กรุณาติดต่อเจ้าของร้านหรือผู้ดูแลระบบ" },
+      { status: 403 }
+    );
+  }
+  return null;
+}
+
 async function logAudit(
   req: NextRequest,
   modelName: string,
@@ -56,7 +85,8 @@ async function logAudit(
 ): Promise<void> {
   if (modelName === "UserLogs") return; // กันบันทึก log ของ log ตัวเอง (recursion)
   try {
-    const actorId = req.cookies.get("mmc_actor_id")?.value;
+    const session = verifySession(req.cookies.get(SESSION_COOKIE)?.value);
+    const actorId = session?.userId;
     if (!actorId || !isValidObjectId(actorId)) return;
     await UserLogModel.create({
       user_id: actorId,
@@ -107,6 +137,12 @@ export interface CrudOptions {
    * ถ้าซ้ำ create/update จะตอบ 409 พร้อมข้อความที่กำหนด (ไม่ทำให้ operation อื่น ๆ พัง)
    */
   uniqueFields?: { field: string; label: string }[];
+  /**
+   * ผูก resource นี้กับ menu_key (ดู src/lib/menuKeys.ts) เพื่อเช็คสิทธิ์ create/update/delete
+   * กับ Permissions ของ role ผู้ใช้งานก่อนอนุญาตให้ทำรายการ (ต้อง login อยู่ด้วย) — ไม่ระบุ = ไม่เช็ค
+   * สิทธิ์อะไรเลย (พฤติกรรมเดิม) เจ้าของร้าน/แอดมิน (role_type admin/Owner) ข้ามการเช็คนี้เสมอ
+   */
+  menuKey?: MenuKey;
 }
 
 function errorMessage(err: unknown): string {
@@ -204,6 +240,8 @@ export function createCrudController<T>(
 
     async create(req: NextRequest) {
       try {
+        const denied = await requirePermission(req, options.menuKey, "create");
+        if (denied) return denied;
         await dbConnect();
         const body = await req.json();
         if (uniqueFields.length > 0) {
@@ -221,6 +259,8 @@ export function createCrudController<T>(
 
     async update(id: string, req: NextRequest) {
       try {
+        const denied = await requirePermission(req, options.menuKey, "update");
+        if (denied) return denied;
         await dbConnect();
         if (!isValidObjectId(id)) {
           return NextResponse.json({ message: "Invalid ID" }, { status: 400 });
@@ -247,6 +287,8 @@ export function createCrudController<T>(
 
     async remove(id: string, req: NextRequest) {
       try {
+        const denied = await requirePermission(req, options.menuKey, "delete");
+        if (denied) return denied;
         await dbConnect();
         if (!isValidObjectId(id)) {
           return NextResponse.json({ message: "Invalid ID" }, { status: 400 });

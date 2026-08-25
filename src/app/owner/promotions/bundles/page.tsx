@@ -7,6 +7,8 @@ import {
   Tag, Empty, Divider,
 } from "antd";
 import { alert } from "@/lib/alert";
+import { usePermission } from "@/app/components/PermissionsContext";
+import LoadingSpin from "@/app/components/LoadingSpin";
 import {
   PlusOutlined, EditOutlined, DeleteOutlined,
   SaveOutlined, MinusOutlined, SearchOutlined,
@@ -116,6 +118,7 @@ function BundleCard({
   onDelete: (id: string) => void;
   onToggle: (id: string) => void;
 }) {
+  const { update: canUpdate, delete: canDelete } = usePermission("promotions");
   const pct       = discountPct(bundle.originalPrice, bundle.bundlePrice);
   const saving    = bundle.originalPrice - bundle.bundlePrice;
   const isInactive = bundle.status === "inactive";
@@ -195,24 +198,29 @@ function BundleCard({
           {bundle.status === "active" ? "● Active" : "Inactive"}
         </Tag>
         <div className="flex items-center gap-1.5">
-          <Tooltip title="แก้ไข">
-            <Button type="text" size="small" icon={<EditOutlined />}
-              className="!text-slate-400 hover:!text-slate-700 !w-6 !h-6"
-              onClick={() => onEdit(bundle)} />
-          </Tooltip>
-          <Popconfirm
-            title="ลบแพ็กเกจนี้?"
-            description="แพ็กเกจจะถูกลบถาวร"
-            onConfirm={() => onDelete(bundle.id)}
-            okText="ลบ" cancelText="ยกเลิก"
-            okButtonProps={{ danger: true }}
-          >
-            <Button type="text" size="small" icon={<DeleteOutlined />}
-              className="!text-slate-400 hover:!text-red-500 !w-6 !h-6" />
-          </Popconfirm>
+          {canUpdate && (
+            <Tooltip title="แก้ไข">
+              <Button type="text" size="small" icon={<EditOutlined />}
+                className="!text-slate-400 hover:!text-slate-700 !w-6 !h-6"
+                onClick={() => onEdit(bundle)} />
+            </Tooltip>
+          )}
+          {canDelete && (
+            <Popconfirm
+              title="ลบแพ็กเกจนี้?"
+              description="แพ็กเกจจะถูกลบถาวร"
+              onConfirm={() => onDelete(bundle.id)}
+              okText="ลบ" cancelText="ยกเลิก"
+              okButtonProps={{ danger: true }}
+            >
+              <Button type="text" size="small" icon={<DeleteOutlined />}
+                className="!text-slate-400 hover:!text-red-500 !w-6 !h-6" />
+            </Popconfirm>
+          )}
           <Switch
             size="small"
             checked={bundle.isActive}
+            disabled={!canUpdate}
             onChange={() => onToggle(bundle.id)}
             className={bundle.isActive ? "!bg-brown-800" : ""}
             aria-label={`Toggle ${bundle.name}`}
@@ -470,6 +478,7 @@ function BundleFormModal({
 // --- Main Page ---
 
 export default function BundlePage() {
+  const { create: canCreate } = usePermission("promotions");
   const [bundles, setBundles] = useState<Bundle[]>([]);
   const [availableProducts, setAvailableProducts] = useState<Omit<BundleItem, "qty">[]>([]);
   const [loading, setLoading] = useState(true);
@@ -586,10 +595,12 @@ export default function BundlePage() {
           <h1 className="text-base font-semibold text-brown-800">แพ็กเกจพิเศษ</h1>
           <p className="text-xs text-slate-400 mt-0.5">สร้าง Bundle สินค้าหลายชิ้นในราคาพิเศษ</p>
         </div>
-        <Button type="primary" icon={<PlusOutlined />} onClick={openAdd}
-          className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs !h-8">
-          สร้างแพ็กเกจใหม่
-        </Button>
+        {canCreate && (
+          <Button type="primary" icon={<PlusOutlined />} onClick={openAdd}
+            className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs !h-8">
+            สร้างแพ็กเกจใหม่
+          </Button>
+        )}
       </div>
 
       {/* Stats */}
@@ -625,7 +636,7 @@ export default function BundlePage() {
 
       {/* Bundle Grid */}
       {loading ? (
-        <div className="py-16 text-center text-sm text-slate-400">กำลังโหลดข้อมูลแพ็กเกจ...</div>
+        <LoadingSpin />
       ) : filtered.length === 0 ? (
         <Empty description="ไม่พบแพ็กเกจที่ตรงกับเงื่อนไข" className="py-16" />
       ) : (

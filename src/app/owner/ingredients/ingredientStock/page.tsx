@@ -13,6 +13,8 @@ import {
   getStatus, stockPct, progressColor, fmt,
 } from "@/types/Ingredienttypes";
 import { mapApiIngredient, RawIngredient } from "../page";
+import { usePermission } from "@/app/components/PermissionsContext";
+import LoadingSpin from "@/app/components/LoadingSpin";
 import { exportToCsv } from "@/lib/exportCsv";
 
 // ผู้ใช้ปัจจุบัน (ยังไม่มีระบบ auth session ฝั่ง client จึงอ้างอิง user คนแรกที่เป็นเจ้าของร้านไปก่อน)
@@ -281,6 +283,7 @@ function BulkReceiveModal({ items, open, onClose, onSave }: {
 function StockCard({ ing, onReceive, onAdjust }: {
   ing: Ingredient; onReceive: (i: Ingredient) => void; onAdjust: (i: Ingredient) => void;
 }) {
+  const { create: canCreate, update: canUpdate } = usePermission("stock");
   const status = getStatus(ing);
   const pct    = stockPct(ing);
   const cfg    = STATUS_CONFIG[status];
@@ -308,8 +311,12 @@ function StockCard({ ing, onReceive, onAdjust }: {
       <div className="flex items-center justify-between px-3.5 py-2 border-t border-slate-100">
         <span className="text-xs text-slate-400">อัปเดต {dayjs(ing.updatedAt).format("D MMM")}</span>
         <div className="flex gap-1.5">
-          <Button size="small" className="!text-xs !h-6" icon={<ToolOutlined />} onClick={() => onAdjust(ing)}>ปรับ</Button>
-          <Button size="small" type="primary" className="!text-xs !h-6 !bg-brown-800 !border-brown-800 hover:!bg-brown-900" icon={<PlusOutlined />} onClick={() => onReceive(ing)}>รับเข้า</Button>
+          {canUpdate && (
+            <Button size="small" className="!text-xs !h-6" icon={<ToolOutlined />} onClick={() => onAdjust(ing)}>ปรับ</Button>
+          )}
+          {canCreate && (
+            <Button size="small" type="primary" className="!text-xs !h-6 !bg-brown-800 !border-brown-800 hover:!bg-brown-900" icon={<PlusOutlined />} onClick={() => onReceive(ing)}>รับเข้า</Button>
+          )}
         </div>
       </div>
     </div>
@@ -318,6 +325,7 @@ function StockCard({ ing, onReceive, onAdjust }: {
 
 // --- Main Page ---
 export default function IngredientStockPage() {
+  const { create: canCreate } = usePermission("stock");
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [loading, setLoading] = useState(true);
   const [ownerId, setOwnerId] = useState<string | null>(null);
@@ -495,12 +503,14 @@ export default function IngredientStockPage() {
               Export รายการสั่งซื้อ ({alertItems.length})
             </Button>
           )}
-          <Button type="primary" icon={<PlusOutlined />} onClick={openBulkReceive}
-            className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs !h-8">รับวัตถุดิบเข้า</Button>
+          {canCreate && (
+            <Button type="primary" icon={<PlusOutlined />} onClick={openBulkReceive}
+              className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs !h-8">รับวัตถุดิบเข้า</Button>
+          )}
         </div>
       </div>
 
-      {loading && <div className="py-16 text-center text-sm text-slate-400">กำลังโหลดข้อมูลสต็อกวัตถุดิบ...</div>}
+      {loading && <LoadingSpin />}
 
       {!loading && (
         <>
@@ -538,7 +548,9 @@ export default function IngredientStockPage() {
                       <p className="text-sm font-bold text-red-600">{ing.currentQty} {ing.unit}</p>
                       <p className="text-xs text-slate-400">ต้องการ {ing.minQty}</p>
                     </div>
-                    <Button size="small" type="primary" danger className="!text-xs !h-7 flex-shrink-0" onClick={() => setReceiveTarget(ing)}>สั่งซื้อ</Button>
+                    {canCreate && (
+                      <Button size="small" type="primary" danger className="!text-xs !h-7 flex-shrink-0" onClick={() => setReceiveTarget(ing)}>สั่งซื้อ</Button>
+                    )}
                   </div>
                 ))}
               </div>
@@ -562,7 +574,9 @@ export default function IngredientStockPage() {
                     <div className="text-right flex-shrink-0 mr-2">
                       <p className="text-sm font-bold text-amber-600">{ing.currentQty} {ing.unit}</p>
                     </div>
-                    <Button size="small" className="!text-xs !h-7 flex-shrink-0" onClick={() => setReceiveTarget(ing)}>สั่งซื้อ</Button>
+                    {canCreate && (
+                      <Button size="small" className="!text-xs !h-7 flex-shrink-0" onClick={() => setReceiveTarget(ing)}>สั่งซื้อ</Button>
+                    )}
                   </div>
                 ))}
               </div>
