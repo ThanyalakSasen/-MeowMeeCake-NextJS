@@ -197,7 +197,7 @@ function IngredientFormModal({
         <p className="text-xs font-semibold text-slate-400 uppercase tracking-wider mb-3">
           ข้อมูลพื้นฐาน
         </p>
-        <div className="grid grid-cols-2 gap-3">
+        <div className="grid gap-3">
           <Form.Item
             name="name"
             label="ชื่อวัตถุดิบ"

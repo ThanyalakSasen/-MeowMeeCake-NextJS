@@ -32,7 +32,7 @@ dayjs.locale("th");
 
 interface RawApiIngredient { _id: string; ingredient_name: string; ingredient_category_id: string; unit_id: string }
 interface RawApiUnit { _id: string; unit_name: string; usage_context?: string[] }
-interface RawApiProduct { _id: string; product_name_th: string; product_type: "ready" | "preorder" }
+interface RawApiProduct { _id: string; product_name_th: string; category_id: string; product_type: "ready" | "preorder" }
 interface RawApiComponentCategory { _id: string; component_category_name: string }
 interface RawIngredientLine { ingredient_id: string; quantity: number; unit_id: string }
 interface RawComponentLine { component_id: string; quantity: number; unit_id: string }
@@ -546,10 +546,11 @@ export default function RecipePage() {
   const { create: canCreate, update: canUpdate, delete: canDelete } = usePermission("recipes");
   const [mainRecipes, setMainRecipes] = useState<MainRecipe[]>([]);
   const [subRecipes,  setSubRecipes]  = useState<SubRecipe[]>([]);
-  const [products, setProducts] = useState<{ id: string; name: string; emoji: string; productType: "ready" | "preorder" }[]>([]);
+  const [products, setProducts] = useState<{ id: string; name: string; categoryId: string; emoji: string; productType: "ready" | "preorder" }[]>([]);
   const [ingredientOptions, setIngredientOptions] = useState<{ id: string; name: string; emoji: string; unit: string }[]>([]);
   const [units, setUnits] = useState<{ id: string; name: string; usageContext: string[] }[]>([]);
   const [componentCategories, setComponentCategories] = useState<{ id: string; name: string }[]>([]);
+  const [productCategories, setProductCategories] = useState<{ id: string; name: string }[]>([]);
   const [loading, setLoading] = useState(true);
   const [ownerId, setOwnerId] = useState<string | null>(null);
   const [activeTab, setActiveTab]     = useState("main");
@@ -560,7 +561,7 @@ export default function RecipePage() {
   const [detailRecipe, setDetailRecipe]   = useState<MainRecipe | null>(null);
   const [drawerOpen, setDrawerOpen]       = useState(false);
   const [mainSearch, setMainSearch]       = useState("");
-  const [mainTypeFilter, setMainTypeFilter] = useState("all");
+  const [mainCategoryFilter, setMainCategoryFilter] = useState("all");
 
   // Sub Recipe state
   const [subFormOpen, setSubFormOpen]   = useState(false);
@@ -572,19 +573,20 @@ export default function RecipePage() {
   async function loadAll() {
     setLoading(true);
     try {
-      const [prodRes, ingRes, unitRes, catRes, compRes, recipeRes, usersRes, rolesRes] = await Promise.all([
+      const [prodRes, ingRes, unitRes, catRes, productCatRes, compRes, recipeRes, usersRes, rolesRes] = await Promise.all([
         fetch("/api/products?limit=200"),
         fetch("/api/ingredients?limit=200"),
         fetch("/api/units?limit=100"),
         fetch("/api/component-categories?limit=100"),
+        fetch("/api/product-categories?limit=100"),
         fetch("/api/components?limit=200"),
         fetch("/api/recipes?limit=200"),
         fetch("/api/users?limit=100"),
         fetch("/api/roles?limit=50"),
       ]);
-      if (![prodRes, ingRes, unitRes, catRes, compRes, recipeRes, usersRes, rolesRes].every((r) => r.ok)) throw new Error();
-      const [prodJson, ingJson, unitJson, catJson, compJson, recipeJson, usersJson, rolesJson] = await Promise.all([
-        prodRes.json(), ingRes.json(), unitRes.json(), catRes.json(), compRes.json(), recipeRes.json(), usersRes.json(), rolesRes.json(),
+      if (![prodRes, ingRes, unitRes, catRes, productCatRes, compRes, recipeRes, usersRes, rolesRes].every((r) => r.ok)) throw new Error();
+      const [prodJson, ingJson, unitJson, catJson, productCatJson, compJson, recipeJson, usersJson, rolesJson] = await Promise.all([
+        prodRes.json(), ingRes.json(), unitRes.json(), catRes.json(), productCatRes.json(), compRes.json(), recipeRes.json(), usersRes.json(), rolesRes.json(),
       ]);
 
       const unitMap = new Map<string, string>(unitJson.data.map((u: RawApiUnit) => [u._id, u.unit_name]));
@@ -607,12 +609,13 @@ export default function RecipePage() {
       setMainRecipes(recipeJson.data.map((r: RawApiRecipe) =>
         mapApiRecipe(r, prodMap, compRawMap, unitMap, ingMap)
       ));
-      setProducts(prodJson.data.map((p: RawApiProduct) => ({ id: p._id, name: p.product_name_th, emoji: "🎂", productType: p.product_type })));
+      setProducts(prodJson.data.map((p: RawApiProduct) => ({ id: p._id, name: p.product_name_th, categoryId: p.category_id, emoji: "🎂", productType: p.product_type })));
       setIngredientOptions(ingJson.data.map((i: RawApiIngredient) => ({
         id: i._id, name: i.ingredient_name, emoji: emojiForIngredient(i.ingredient_name), unit: unitMap.get(i.unit_id) ?? "",
       })));
       setUnits(unitJson.data.map((u: RawApiUnit) => ({ id: u._id, name: u.unit_name, usageContext: u.usage_context ?? [] })));
       setComponentCategories(catJson.data.map((c: RawApiComponentCategory) => ({ id: c._id, name: c.component_category_name })));
+      setProductCategories(productCatJson.data.map((c: { _id: string; product_category_name: string }) => ({ id: c._id, name: c.product_category_name })));
 
       const owner = usersJson.data.find((u: { _id: string; role_id: string }) =>
         rolesJson.data.find((r: { _id: string; role_type: string }) => r._id === u.role_id && r.role_type === "Owner")
@@ -740,9 +743,10 @@ export default function RecipePage() {
   // Filtered main recipes
   const filteredMain = useMemo(() => mainRecipes.filter((r) => {
     const ms = r.name.toLowerCase().includes(mainSearch.toLowerCase()) || r.productName.toLowerCase().includes(mainSearch.toLowerCase());
-    const mt = mainTypeFilter === "all" || r.productType === mainTypeFilter;
-    return ms && mt;
-  }), [mainRecipes, mainSearch, mainTypeFilter]);
+    const product = products.find((p) => p.id === r.productId);
+    const mc = mainCategoryFilter === "all" || product?.categoryId === mainCategoryFilter;
+    return ms && mc;
+  }), [mainRecipes, products, mainSearch, mainCategoryFilter]);
 
   // Sub-recipe columns
   const subColumns: ColumnsType<SubRecipe> = [
@@ -855,8 +859,8 @@ export default function RecipePage() {
               placeholder="ค้นหาสูตร, สินค้า..."
               className="px-2.5 py-1.5 border border-slate-200 rounded-lg text-xs text-slate-700 outline-none placeholder:text-slate-400 focus:border-slate-400 max-w-[220px]"
             />
-            <Select size="small" value={mainTypeFilter} onChange={setMainTypeFilter} className="!w-36"
-              options={[{ value:"all", label:"ทุกประเภท" }, { value:"ready", label:"หน้าร้าน" }, { value:"preorder", label:"พรีออเดอร์" }]} />
+            <Select size="small" value={mainCategoryFilter} onChange={setMainCategoryFilter} className="!w-36"
+              options={[{ value:"all", label:"ทุกหมวดหมู่สินค้า" }, ...productCategories.map((c) => ({ value:c.id, label:c.name }))]} />
           </div>
 
           {/* Recipe Grid */}

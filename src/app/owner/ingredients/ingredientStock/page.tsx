@@ -312,10 +312,10 @@ function StockCard({ ing, onReceive, onAdjust }: {
         <span className="text-xs text-slate-400">อัปเดต {dayjs(ing.updatedAt).format("D MMM")}</span>
         <div className="flex gap-1.5">
           {canUpdate && (
-            <Button size="small" className="!text-xs !h-6" icon={<ToolOutlined />} onClick={() => onAdjust(ing)}>ปรับ</Button>
+            <Button size="small" className="!text-xs !h-6" icon={<ToolOutlined />} onClick={() => onAdjust(ing)}>นำออก</Button>
           )}
           {canCreate && (
-            <Button size="small" type="primary" className="!text-xs !h-6 !bg-brown-800 !border-brown-800 hover:!bg-brown-900" icon={<PlusOutlined />} onClick={() => onReceive(ing)}>รับเข้า</Button>
+            <Button size="small" type="primary" className="!text-xs !h-6 !bg-brown-800 !border-brown-800 hover:!bg-brown-900 color:#fff" icon={<PlusOutlined />} onClick={() => onReceive(ing)}>รับเข้า</Button>
           )}
         </div>
       </div>
@@ -463,13 +463,13 @@ export default function IngredientStockPage() {
   // --- Export รายการสั่งซื้อ (CSV) สำหรับวัตถุดิบที่ใกล้หมด/หมดสต็อก ---
   const handleExportPurchaseList = () => {
     if (alertItems.length === 0) {
-      alert.info("ไม่มีวัตถุดิบที่ต้องสั่งซื้อในขณะนี้");
+      alert.info("ไม่มีวัตถุดิบใกล้หมด/หมดสต็อกที่ต้องสั่งซื้อ");
       return;
     }
 
     const headers = [
       "SKU", "ชื่อวัตถุดิบ", "ซัพพลายเออร์", "สถานะ",
-      "คงเหลือ", "ขั้นต่ำ", "หน่วย", "แนะนำสั่งซื้อ", "ต้นทุน/หน่วย", "มูลค่าประมาณ",
+      "คงเหลือ", "ขั้นต่ำ", "หน่วย", "แนะนำวัตถุดิบที่ควรสั่งซื้อเพิ่ม", "ต้นทุน/หน่วย", "มูลค่าประมาณ",
     ];
     const rows = alertItems.map((ing) => {
       const suggestedQty = Math.max(ing.maxQty - ing.currentQty, 0);
@@ -500,7 +500,7 @@ export default function IngredientStockPage() {
         <div className="flex gap-2 flex-shrink-0">
           {alertItems.length > 0 && (
             <Button type="primary" icon={<DownloadOutlined />} className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs !h-8" onClick={handleExportPurchaseList}>
-              Export รายการสั่งซื้อ ({alertItems.length})
+              Export รายการวัตถุที่ควรสั่งซื้อ ({alertItems.length})
             </Button>
           )}
           {canCreate && (
@@ -518,7 +518,7 @@ export default function IngredientStockPage() {
           <div className="grid grid-cols-4 gap-3 mb-5">
             {[
               { label: "สต็อกรวม",    value: ingredients.length,   sub: "รายการ",       color: undefined     },
-              { label: "ใกล้หมด",     value: low.length,           sub: "ต้องสั่งซื้อ", color: "#b45309"     },
+              { label: "ใกล้หมด",     value: low.length,           sub: "ต้องสั่งซื้อเพิ่ม", color: "#b45309"     },
               { label: "หมดแล้ว",     value: urgent.length,        sub: "เร่งด่วน",     color: "#dc2626"     },
               { label: "มูลค่าสต็อก", value: fmt(totalValue),      sub: "ประมาณการ",    color: undefined     },
             ].map((s) => (
@@ -534,7 +534,7 @@ export default function IngredientStockPage() {
           {urgent.length > 0 && (
             <div className="mb-4">
               <p className="text-xs font-semibold text-red-600 mb-2 flex items-center gap-1.5">
-                <WarningOutlined /> ต้องสั่งซื้อด่วน ({urgent.length})
+                <WarningOutlined /> ต้องเพิ่มสั่งซื้อด่วน ({urgent.length})
               </p>
               <div className="flex flex-col gap-2">
                 {urgent.map((ing) => (
@@ -549,7 +549,7 @@ export default function IngredientStockPage() {
                       <p className="text-xs text-slate-400">ต้องการ {ing.minQty}</p>
                     </div>
                     {canCreate && (
-                      <Button size="small" type="primary" danger className="!text-xs !h-7 flex-shrink-0" onClick={() => setReceiveTarget(ing)}>สั่งซื้อ</Button>
+                      <Button size="small" type="primary" danger className="!text-xs !h-7 flex-shrink-0" onClick={() => setReceiveTarget(ing)}>รับเข้า</Button>
                     )}
                   </div>
                 ))}
@@ -575,7 +575,7 @@ export default function IngredientStockPage() {
                       <p className="text-sm font-bold text-amber-600">{ing.currentQty} {ing.unit}</p>
                     </div>
                     {canCreate && (
-                      <Button size="small" className="!text-xs !h-7 flex-shrink-0" onClick={() => setReceiveTarget(ing)}>สั่งซื้อ</Button>
+                      <Button size="small" className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 color:#fff !text-xs !h-7 flex-shrink-0" icon={<PlusOutlined />} onClick={() => setReceiveTarget(ing)}>รับเข้า</Button>
                     )}
                   </div>
                 ))}
