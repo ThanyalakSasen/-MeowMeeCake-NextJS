@@ -20,7 +20,7 @@ import { useSalesTransactions } from "../../reports/useSalesTransactions";
 
 // ==============================================
 // สรุปกำไร-ขาดทุน — คำนวณจากธุรกรรมขายจริง (useSalesTransactions) + ค่าใช้จ่ายจริง (/api/expenses)
-// COGS: ต้นทุนวัตถุดิบประมาณจากสูตร (estimated_cost_per_batch/yield_qty) + ค่าใช้จ่ายหมวด "วัตถุดิบ"/"บรรจุภัณฑ์" ที่บันทึกจริง
+// COGS: ต้นทุนวัตถุดิบ = ประมาณจากสูตร (estimated_cost_per_batch/yield_qty) + ค่าใช้จ่ายหมวด "วัตถุดิบ" ที่บันทึกจริง (รวมแสดงเป็นบรรทัดเดียว) + ค่าใช้จ่ายหมวด "บรรจุภัณฑ์" ที่บันทึกจริง
 // OPEX: ค่าใช้จ่ายที่บันทึกจริงหมวดอื่นๆ ทั้งหมด (ค่าเช่า/ค่าจ้าง/สาธารณูปโภค/การตลาด/ซ่อมบำรุง/อื่นๆ)
 // ==============================================
 
@@ -172,11 +172,10 @@ export default function ProfitLossPage() {
     { key: "pre_sales", label: "ยอดขายพรีออเดอร์", amount: preorderIncome, type: "income", indent: true },
     { key: "total_income", label: "รายรับรวม", amount: totalIncome, type: "subtotal" },
     { key: "cogs_header", label: "ต้นทุนสินค้า (COGS)", amount: 0, type: "subtotal" },
-    { key: "recipe_cost", label: "ต้นทุนวัตถุดิบ (ประมาณจากสูตร)", amount: recipeIngredientCost, type: "expense", indent: true },
-    { key: "ingredient_exp", label: "ค่าใช้จ่ายวัตถุดิบ (บันทึกจริง)", amount: recordedIngredientExpense, type: "expense", indent: true },
+    { key: "recipe_cost", label: "ต้นทุนวัตถุดิบ (ประมาณจากสูตร)", amount: recipeIngredientCost + recordedIngredientExpense, type: "expense", indent: true },
     { key: "packaging", label: "บรรจุภัณฑ์", amount: packagingExpense, type: "expense", indent: true },
     { key: "total_cogs", label: "ต้นทุนรวม", amount: totalCogs, type: "subtotal" },
-    { key: "gross_profit", label: `กำไรขั้นต้น${totalIncome > 0 ? ` (อัตรา ${(grossProfit / totalIncome * 100).toFixed(1)}%)` : ""}`, amount: grossProfit, type: "gross" },
+
     { key: "opex_header", label: "ค่าใช้จ่ายดำเนินงาน", amount: 0, type: "subtotal" },
     ...opexEntries.map(([cat, amt]) => ({ key: `opex_${cat}`, label: cat, amount: amt, type: "expense" as const, indent: true })),
     { key: "total_opex", label: "ค่าใช้จ่ายดำเนินงานรวม", amount: totalOpex, type: "subtotal" },
@@ -230,7 +229,7 @@ export default function ProfitLossPage() {
   const daysInPeriod = Math.max(1, rangeEnd.diff(rangeStart, "day") + 1);
   const orderCount = new Set(txInRange.map((t) => t.orderId)).size;
   const kpis = [
-    { label: "อัตรากำไรขั้นต้น", value: totalIncome > 0 ? `${(grossProfit / totalIncome * 100).toFixed(1)}%` : "—", color: "#16a34a" },
+
     { label: "อัตรากำไรสุทธิ", value: totalIncome > 0 ? `${(netProfit / totalIncome * 100).toFixed(1)}%` : "—", color: "#1d4ed8" },
     { label: "รายได้เฉลี่ย/วัน", value: fmt(totalIncome / daysInPeriod), color: "#1e293b" },
     { label: "ออเดอร์เฉลี่ย/วัน", value: `${(orderCount / daysInPeriod).toFixed(1)} รายการ`, color: "#1e293b" },
@@ -341,54 +340,16 @@ export default function ProfitLossPage() {
         <HeroCard label="กำไรสุทธิ" value={fmt(netProfit)} sub={totalIncome > 0 ? `อัตรากำไร ${(netProfit / totalIncome * 100).toFixed(1)}%` : "—"} borderColor="#1d4ed8" />
       </div>
 
-      {/* Trend chart + P&L Statement */}
-      <div className="grid gap-4 mb-4" style={{ gridTemplateColumns: "minmax(0,1fr) 320px" }}>
-        <div className="bg-white border border-slate-100 rounded-xl overflow-hidden">
-          <div className="px-4 py-3 border-b border-slate-100">
-            <p className="text-sm font-semibold text-brown-800">แนวโน้มรายรับ-รายจ่าย</p>
-            <p className="text-xs text-slate-400">6 เดือนล่าสุด</p>
-          </div>
-          <div className="p-4">
-            <ResponsiveContainer width="100%" height={200}>
-              <BarChart data={monthlyTrend} margin={{ top: 5, right: 10, left: 0, bottom: 0 }} barGap={4}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
-                <XAxis dataKey="month" tick={{ fontSize: 11, fill: "#94a3b8" }} axisLine={false} tickLine={false} />
-                <YAxis tickFormatter={(v) => `${(v / 1000).toFixed(0)}K`} tick={{ fontSize: 11, fill: "#94a3b8" }} axisLine={false} tickLine={false} width={36} />
-                <ReTooltip content={<CustomTooltip />} />
-                <Legend wrapperStyle={{ fontSize: 11 }} />
-                <Bar dataKey="income" name="รายรับ" fill="#86efac" radius={[3, 3, 0, 0]} maxBarSize={28} />
-                <Bar dataKey="expense" name="รายจ่าย" fill="#fca5a5" radius={[3, 3, 0, 0]} maxBarSize={28} />
-                <Bar dataKey="profit" name="กำไร" fill="#93c5fd" radius={[3, 3, 0, 0]} maxBarSize={28} />
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
-        </div>
-
-        <div className="bg-white border border-slate-100 rounded-xl overflow-hidden">
-          <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
-            <p className="text-sm font-semibold text-brown-800">งบกำไร-ขาดทุน</p>
-            <span className="text-xs text-slate-400">{selectedLabel}</span>
-          </div>
-          <Table
-            columns={pnlColumns} dataSource={pnlRows} pagination={false} size="small" showHeader={false}
-            rowClassName={(r) => r.type === "net" ? "!bg-blue-50" : r.type === "gross" ? "!bg-green-50" : r.type === "subtotal" ? "!bg-slate-50" : ""}
-          />
-          <div className="mx-4 my-3 flex items-start gap-2 text-xs text-amber-700 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2">
-            <InfoCircleOutlined className="mt-0.5 flex-shrink-0" />
-            <span>ต้นทุนวัตถุดิบประมาณจากสูตรที่ผูกไว้กับสินค้าเท่านั้น — สินค้าที่ยังไม่มีสูตรจะไม่ถูกนับต้นทุนในส่วนนี้</span>
-          </div>
-        </div>
-      </div>
-
-      {/* Monthly comparison + Top products */}
-      <div className="grid gap-4 mb-4" style={{ gridTemplateColumns: "minmax(0,1fr) 320px" }}>
+      {/* Content: 2 columns, ซ้าย-ขวา สูงเท่ากัน */}
+      <div className="grid gap-4 mb-4 items-stretch" style={{ gridTemplateColumns: "minmax(0,1fr) 320px" }}>
+        {/* คอลัมน์ซ้าย */}
         <div className="flex flex-col gap-4">
           <div className="bg-white border border-slate-100 rounded-xl overflow-hidden">
             <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
               <p className="text-sm font-semibold text-brown-800">เปรียบเทียบรายเดือน</p>
             </div>
             <div className="p-4">
-              <ResponsiveContainer width="100%" height={180}>
+              <ResponsiveContainer width="100%" height={500}>
                 <BarChart data={monthlyComparison} margin={{ top: 0, right: 10, left: 0, bottom: 0 }} barGap={4}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#f1f5f9" vertical={false} />
                   <XAxis dataKey="month" tick={{ fontSize: 11, fill: "#94a3b8" }} axisLine={false} tickLine={false} />
@@ -403,21 +364,37 @@ export default function ProfitLossPage() {
             </div>
           </div>
 
-          <div className="bg-white border border-slate-100 rounded-xl overflow-hidden">
+          <div className="bg-white border border-slate-100 rounded-xl overflow-hidden flex-1 flex flex-col">
             <div className="px-4 py-3 border-b border-slate-100">
               <p className="text-sm font-semibold text-brown-800">สินค้าที่ทำรายได้สูงสุด</p>
               <p className="text-xs text-slate-400 mt-0.5">{selectedLabel}</p>
             </div>
             {topProducts.length === 0 ? (
-              <Empty description="ยังไม่มียอดขายในช่วงนี้" className="py-8" />
+              <Empty description="ยังไม่มียอดขายในช่วงนี้" className="py-8 m-auto" />
             ) : (
               <Table columns={productColumns} dataSource={topProducts} rowKey="rank" pagination={false} size="small" />
             )}
           </div>
         </div>
 
+        {/* คอลัมน์ขวา */}
         <div className="flex flex-col gap-4">
           <div className="bg-white border border-slate-100 rounded-xl overflow-hidden">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
+              <p className="text-sm font-semibold text-brown-800">งบกำไร-ขาดทุน</p>
+              <span className="text-xs text-slate-400">{selectedLabel}</span>
+            </div>
+            <Table
+              columns={pnlColumns} dataSource={pnlRows} pagination={false} size="small" showHeader={false}
+              rowClassName={(r) => r.type === "net" ? "!bg-blue-50" : r.type === "gross" ? "!bg-green-50" : r.type === "subtotal" ? "!bg-slate-50" : ""}
+            />
+            <div className="mx-4 my-3 flex items-start gap-2 text-xs text-amber-700 bg-amber-50 border border-amber-100 rounded-lg px-3 py-2">
+              <InfoCircleOutlined className="mt-0.5 flex-shrink-0" />
+              <span>ต้นทุนวัตถุดิบประมาณจากสูตรที่ผูกไว้กับสินค้าเท่านั้น — สินค้าที่ยังไม่มีสูตรจะไม่ถูกนับต้นทุนในส่วนนี้</span>
+            </div>
+          </div>
+
+          {/* <div className="bg-white border border-slate-100 rounded-xl overflow-hidden">
             <div className="px-4 py-3 border-b border-slate-100">
               <p className="text-sm font-semibold text-brown-800">สัดส่วนค่าใช้จ่ายที่บันทึกไว้</p>
             </div>
@@ -439,13 +416,13 @@ export default function ProfitLossPage() {
                 </ResponsiveContainer>
               )}
             </div>
-          </div>
+          </div> */}
 
-          <div className="bg-white border border-slate-100 rounded-xl overflow-hidden">
+          <div className="bg-white border border-slate-100 rounded-xl overflow-hidden flex-1 flex flex-col">
             <div className="px-4 py-3 border-b border-slate-100">
               <p className="text-sm font-semibold text-brown-800">ตัวชี้วัดสำคัญ (KPI)</p>
             </div>
-            <div className="px-4 py-3 flex flex-col gap-3">
+            <div className="px-4 py-3 flex-1 flex flex-col justify-center gap-3">
               {kpis.map((kpi, i) => (
                 <div key={kpi.label}>
                   {i === 2 && <Divider className="!my-1" />}
