@@ -2,10 +2,15 @@ import mongoose from "mongoose";
 
 const bannerSchema = new mongoose.Schema({
   banner_name: {
-    // ชื่อภายในสำหรับเจ้าของร้านใช้จัดการ (ไม่ได้แสดงบนหน้าร้าน)
-    type: String,
+    type: String, //ชื่อแบนเนอร์ที่แสดงบนหน้าร้าน
     required: true,
     trim: true,
+  },
+  banner_description: {
+    type: String, //คำอธิบายแบนเนอร์ที่แสดงบนหน้าร้าน
+    required: false,
+    trim: true,
+    default: ''
   },
   banner_img: {
     type: String, // url ของรูปภาพ

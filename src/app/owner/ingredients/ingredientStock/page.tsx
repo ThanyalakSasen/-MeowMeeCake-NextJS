@@ -2,11 +2,11 @@
 
 import { useState, useMemo, useEffect } from "react";
 import {
-  Button, Modal, Form, InputNumber, Select, Input,
+  Button, Modal, Form, InputNumber, Select, Input, AutoComplete,
   Progress, Tag, Popconfirm, Alert, Divider, Empty, Checkbox, DatePicker,
 } from "antd";
 import { alert } from "@/lib/alert";
-import { PlusOutlined, SaveOutlined, ToolOutlined, WarningOutlined, DownloadOutlined } from "@ant-design/icons";
+import { PlusOutlined, SaveOutlined, ToolOutlined, WarningOutlined, DownloadOutlined, SearchOutlined } from "@ant-design/icons";
 import dayjs, { Dayjs } from "dayjs";
 import {
   Ingredient, STATUS_CONFIG,
@@ -315,7 +315,7 @@ function StockCard({ ing, onReceive, onAdjust }: {
             <Button size="small" className="!text-xs !h-6" icon={<ToolOutlined />} onClick={() => onAdjust(ing)}>นำออก</Button>
           )}
           {canCreate && (
-            <Button size="small" type="primary" className="!text-xs !h-6 !bg-brown-800 !border-brown-800 hover:!bg-brown-900 color:#fff" icon={<PlusOutlined />} onClick={() => onReceive(ing)}>รับเข้า</Button>
+            <Button size="small" type="primary" className="!text-xs !h-6 !bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-white" icon={<PlusOutlined />} onClick={() => onReceive(ing)}>รับเข้า</Button>
           )}
         </div>
       </div>
@@ -333,6 +333,7 @@ export default function IngredientStockPage() {
   const [adjustTarget, setAdjustTarget]   = useState<Ingredient | null>(null);
   const [bulkReceiveOpen, setBulkReceiveOpen] = useState(false);
   const [bulkReceiveKey, setBulkReceiveKey]   = useState(0);
+  const [search, setSearch] = useState("");
 
   useEffect(() => {
     let cancelled = false;
@@ -366,10 +367,48 @@ export default function IngredientStockPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // alertItems อ้างอิงจากวัตถุดิบทั้งหมด (ไม่กรองตามคำค้นหา) — ใช้กับ export/รับเข้าหลายรายการ
+  // ที่ต้องเห็นของใกล้หมด/หมดสต็อกครบทุกตัว ไม่ใช่แค่ที่ตรงกับคำค้นหาปัจจุบัน
   const alertItems = useMemo(() => ingredients.filter((i) => getStatus(i) !== "ok"), [ingredients]);
-  const urgent     = alertItems.filter((i) => getStatus(i) === "out");
-  const low        = alertItems.filter((i) => getStatus(i) === "low");
-  const normal     = ingredients.filter((i) => getStatus(i) === "ok");
+
+  // รายการที่แสดงบนหน้าจอ — กรองตามคำค้นหาจากช่อง Autocomplete (ชื่อ หรือ SKU)
+  const filteredIngredients = useMemo(() => {
+    const q = search.trim().toLowerCase();
+    if (!q) return ingredients;
+    return ingredients.filter(
+      (i) => i.name.toLowerCase().includes(q) || i.sku.toLowerCase().includes(q)
+    );
+  }, [ingredients, search]);
+  const urgent = filteredIngredients.filter((i) => getStatus(i) === "out");
+  const low    = filteredIngredients.filter((i) => getStatus(i) === "low");
+  const normal = filteredIngredients.filter((i) => getStatus(i) === "ok");
+  // นับสำหรับการ์ดสถิติด้านบน — ใช้ยอดรวมทั้งหมด ไม่ถูกกรองตามคำค้นหา เพื่อให้เป็นภาพรวมคงที่
+  const urgentAll = alertItems.filter((i) => getStatus(i) === "out").length;
+  const lowAll    = alertItems.filter((i) => getStatus(i) === "low").length;
+
+  // ตัวเลือกใน dropdown ของ Autocomplete — โชว์สูงสุด 8 รายการที่ตรงกับคำค้นหา (หรือทั้งหมดถ้ายังไม่พิมพ์)
+  const searchOptions = useMemo(() => {
+    return filteredIngredients.slice(0, 8).map((i) => {
+      const status = getStatus(i);
+      return {
+        value: i.name,
+        label: (
+          <div className="flex items-center gap-2 py-0.5">
+            <span className="text-sm flex-shrink-0" aria-hidden="true">{i.emoji}</span>
+            <div className="flex-1 min-w-0">
+              <p className="text-xs font-medium text-brown-800 truncate">{i.name}</p>
+              <p className="text-xs text-slate-400">{i.sku} · คงเหลือ {i.currentQty} {i.unit}</p>
+            </div>
+            {status !== "ok" && (
+              <Tag color={STATUS_CONFIG[status].antColor} className="!text-xs !py-0 !leading-4 !m-0 flex-shrink-0">
+                {STATUS_CONFIG[status].label}
+              </Tag>
+            )}
+          </div>
+        ),
+      };
+    });
+  }, [filteredIngredients]);
 
   const totalValue = useMemo(() =>
     ingredients.reduce((s, i) => s + i.currentQty * i.costPerUnit, 0), [ingredients]);
@@ -514,12 +553,29 @@ export default function IngredientStockPage() {
 
       {!loading && (
         <>
+          {/* Search */}
+          <div className="mb-4">
+            <AutoComplete
+              value={search}
+              options={searchOptions}
+              onSearch={setSearch}
+              onSelect={(v: string) => setSearch(v)}
+              onChange={setSearch}
+              allowClear
+              popupMatchSelectWidth={320}
+              style={{ width: 280 }}
+              placeholder="ค้นหาชื่อวัตถุดิบ, SKU..."
+            >
+              <Input prefix={<SearchOutlined className="text-slate-400" />} size="small" className="!rounded-lg" />
+            </AutoComplete>
+          </div>
+
           {/* Stats */}
           <div className="grid grid-cols-4 gap-3 mb-5">
             {[
               { label: "สต็อกรวม",    value: ingredients.length,   sub: "รายการ",       color: undefined     },
-              { label: "ใกล้หมด",     value: low.length,           sub: "ต้องสั่งซื้อเพิ่ม", color: "#b45309"     },
-              { label: "หมดแล้ว",     value: urgent.length,        sub: "เร่งด่วน",     color: "#dc2626"     },
+              { label: "ใกล้หมด",     value: lowAll,                sub: "ต้องสั่งซื้อเพิ่ม", color: "#b45309"     },
+              { label: "หมดแล้ว",     value: urgentAll,             sub: "เร่งด่วน",     color: "#dc2626"     },
               { label: "มูลค่าสต็อก", value: fmt(totalValue),      sub: "ประมาณการ",    color: undefined     },
             ].map((s) => (
               <div key={s.label} className="bg-white border border-slate-100 rounded-xl px-4 py-3">
@@ -575,7 +631,7 @@ export default function IngredientStockPage() {
                       <p className="text-sm font-bold text-amber-600">{ing.currentQty} {ing.unit}</p>
                     </div>
                     {canCreate && (
-                      <Button size="small" className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 color:#fff !text-xs !h-7 flex-shrink-0" icon={<PlusOutlined />} onClick={() => setReceiveTarget(ing)}>รับเข้า</Button>
+                      <Button size="small" className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-white !text-xs !h-7 flex-shrink-0" icon={<PlusOutlined />} onClick={() => setReceiveTarget(ing)}>รับเข้า</Button>
                     )}
                   </div>
                 ))}
@@ -595,6 +651,10 @@ export default function IngredientStockPage() {
                 ))}
               </div>
             </>
+          )}
+
+          {filteredIngredients.length === 0 && (
+            <Empty description="ไม่พบวัตถุดิบที่ตรงกับคำค้นหา" className="py-16" />
           )}
         </>
       )}

@@ -15,6 +15,7 @@ import {
   Table,
   Tag,
   Tooltip,
+  Image,
   Popconfirm,
   Divider,
   Progress,
@@ -244,13 +245,16 @@ function useColumns(
       align: "center" as const,
       render: (v: string | null) =>
         v ? (
-          <Tooltip title="มีใบเสร็จ">
-            <PaperClipOutlined className="text-slate-400" />
-          </Tooltip>
+          <Image
+            src={v}
+            alt="ใบเสร็จ"
+            width={40}
+            height={40}
+            className="!object-cover !rounded"
+            preview={{ mask: "ดูรูปใบเสร็จ" }}
+          />
         ) : (
-          <Tooltip title="ไม่มีใบเสร็จ">
-            <WarningOutlined className="text-amber-400" />
-          </Tooltip>
+          <span className="text-slate-400">-</span>
         ),
     },
     ...((canUpdate || canDelete) ? [{
@@ -579,7 +583,7 @@ export default function ExpensePage() {
       );
       alert.success(editTarget ? "แก้ไขรายการเรียบร้อยแล้ว" : "บันทึกรายการเรียบร้อยแล้ว");
       setEditTarget(null);
-      setShowForm(false);
+      // setShowForm(false);
     } catch {
       alert.error("บันทึกรายการไม่สำเร็จ");
     }
@@ -671,7 +675,7 @@ export default function ExpensePage() {
           <Button type="primary" icon={<DownloadOutlined />} className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs !h-8" onClick={handleExport}>
             Export
           </Button>
-          {canCreate && (
+          {/* {canCreate && (
             <Button
               type="primary"
               icon={<PlusOutlined />}
@@ -683,7 +687,7 @@ export default function ExpensePage() {
             >
               บันทึกรายการใหม่
             </Button>
-          )}
+          )} */}
         </div>
       </div>
 
@@ -731,7 +735,7 @@ export default function ExpensePage() {
             />
           )}
 
-          {!showForm && canCreate && (
+          {/* {!showForm && canCreate && (
             <div className="mb-4">
               <Button
                 icon={<PlusOutlined />}
@@ -741,10 +745,10 @@ export default function ExpensePage() {
                 เพิ่มรายการค่าใช้จ่าย
               </Button>
             </div>
-          )}
+          )} */}
 
           {/* Recent table */}
-          <div className="bg-white border border-slate-100 rounded-xl overflow-hidden">
+          {/* <div className="bg-white border border-slate-100 rounded-xl overflow-hidden">
             <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
               <p className="text-sm font-semibold text-brown-800">
                 รายการค่าใช้จ่ายล่าสุด
@@ -763,7 +767,7 @@ export default function ExpensePage() {
               className="expense-table"
               scroll={{ x: 600 }}
             />
-          </div>
+          </div> */}
         </div>
 
         {/* ── Right column ── */}
@@ -905,6 +909,30 @@ export default function ExpensePage() {
                 </div>
               ))}
             </div>
+          </div>
+        </div>
+        {/* Row bottom */}
+        <div className="col-span-2">
+          {/* Recent table */}
+          <div className="bg-white border border-slate-100 rounded-xl overflow-hidden">
+            <div className="flex items-center justify-between px-4 py-3 border-b border-slate-100">
+              <p className="text-sm font-semibold text-brown-800">
+                รายการค่าใช้จ่ายล่าสุด
+              </p>
+              <span className="text-xs text-slate-400 cursor-pointer hover:text-slate-600 transition-colors">
+                ดูทั้งหมด →
+              </span>
+            </div>
+            <Table
+              columns={columns}
+              dataSource={monthExpenses}
+              loading={{ spinning: loading, tip: "กำลังโหลดข้อมูล..." }}
+              rowKey="id"
+              pagination={{ pageSize: 8, size: "small" }}
+              size="small"
+              className="expense-table"
+              scroll={{ x: 600 }}
+            />
           </div>
         </div>
       </div>
