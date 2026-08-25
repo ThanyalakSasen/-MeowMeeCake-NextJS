@@ -5,11 +5,7 @@ import { Select, DatePicker, Empty } from "antd";
 import LoadingSpin from "@/app/components/LoadingSpin";
 import dayjs, { Dayjs } from "dayjs";
 import { RiseOutlined, FallOutlined } from "@ant-design/icons";
-import {
-  ProductStat,
-  CATEGORY_COLORS,
-  fmtBaht,
-} from "@/types/salesTypes";
+import { ProductStat, CATEGORY_COLORS, fmtBaht } from "@/types/salesTypes";
 import { useSalesTransactions } from "../useSalesTransactions";
 
 // ─── Types ───────────────────────────────────────
@@ -208,13 +204,9 @@ export default function ProductHorizontalBar() {
   const [pickerValue, setPickerValue] = useState<Dayjs | null>(null);
 
   // ค่าเริ่มต้นของ picker = วันที่ล่าสุดที่มีธุรกรรมจริง ไม่งั้นใช้วันนี้
-  const latestDateStr = transactions.length ? transactions[0].date.slice(0, 10) : dayjs().format("YYYY-MM-DD");
-
-  useEffect(() => {
-    // default the picker to the latest available date when range or data changes
-    setPickerValue(dayjs(latestDateStr));
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [range, latestDateStr]);
+  const latestDateStr = transactions.length
+    ? transactions[0].date.slice(0, 10)
+    : dayjs().format("YYYY-MM-DD");
 
   // unique categories from data
   const categories = useMemo(
@@ -223,7 +215,10 @@ export default function ProductHorizontalBar() {
   );
 
   // compute date range start/end based on selected range and pickerValue
-  function getRangeStartEnd(r: TimeRange, picker: Dayjs | null): [string, string] {
+  function getRangeStartEnd(
+    r: TimeRange,
+    picker: Dayjs | null,
+  ): [string, string] {
     const endDay = picker ? picker : dayjs(latestDateStr);
     if (r === "day") {
       const d = endDay.startOf("day");
@@ -235,8 +230,12 @@ export default function ProductHorizontalBar() {
       return [start.format("YYYY-MM-DD"), end.format("YYYY-MM-DD")];
     }
     if (r === "month") {
-      const start = (picker ? picker.startOf("month") : dayjs(latestDateStr).startOf("month"));
-      const end = (picker ? picker.endOf("month") : dayjs(latestDateStr).endOf("month"));
+      const start = picker
+        ? picker.startOf("month")
+        : dayjs(latestDateStr).startOf("month");
+      const end = picker
+        ? picker.endOf("month")
+        : dayjs(latestDateStr).endOf("month");
       return [start.format("YYYY-MM-DD"), end.format("YYYY-MM-DD")];
     }
     if (r === "quarter") {
@@ -248,8 +247,12 @@ export default function ProductHorizontalBar() {
       return [start.format("YYYY-MM-DD"), end.format("YYYY-MM-DD")];
     }
     // year
-    const start = (picker ? picker.startOf("year") : dayjs(latestDateStr).startOf("year"));
-    const end = (picker ? picker.endOf("year") : dayjs(latestDateStr).endOf("year"));
+    const start = picker
+      ? picker.startOf("year")
+      : dayjs(latestDateStr).startOf("year");
+    const end = picker
+      ? picker.endOf("year")
+      : dayjs(latestDateStr).endOf("year");
     return [start.format("YYYY-MM-DD"), end.format("YYYY-MM-DD")];
   }
 
@@ -259,7 +262,10 @@ export default function ProductHorizontalBar() {
     const start = new Date(startISO + "T00:00:00");
     const end = new Date(endISO + "T23:59:59");
 
-    const map = new Map<string, ProductStat & { onlineQty: number; walkinQty: number }>();
+    const map = new Map<
+      string,
+      ProductStat & { onlineQty: number; walkinQty: number }
+    >();
     transactions.forEach((tx) => {
       const t = new Date(tx.date);
       if (t < start || t > end) return;
@@ -305,8 +311,13 @@ export default function ProductHorizontalBar() {
       walkinQty: v.walkinQty,
     }));
 
-    const filtered = cat === CAT_ALL ? arr : arr.filter((p) => p.category === cat);
-    return filtered.sort((a, b) => (sort === "desc" ? getVal(b, mode) - getVal(a, mode) : getVal(a, mode) - getVal(b, mode)));
+    const filtered =
+      cat === CAT_ALL ? arr : arr.filter((p) => p.category === cat);
+    return filtered.sort((a, b) =>
+      sort === "desc"
+        ? getVal(b, mode) - getVal(a, mode)
+        : getVal(a, mode) - getVal(b, mode),
+    );
   }, [transactions, mode, cat, sort, range, pickerValue]);
 
   // max value across all visible segments
@@ -331,8 +342,12 @@ export default function ProductHorizontalBar() {
       {/* Header */}
       <div className="flex items-start justify-between mb-5">
         <div>
-          <h1 className="text-base font-semibold text-brown-800">เปรียบเทียบสินค้า</h1>
-          <p className="text-xs text-slate-400 mt-0.5">Horizontal bar · เรียงตามค่าที่เลือก</p>
+          <h1 className="text-base font-semibold text-brown-800">
+            เปรียบเทียบสินค้า
+          </h1>
+          <p className="text-xs text-slate-400 mt-0.5">
+            Horizontal bar · เรียงตามค่าที่เลือก
+          </p>
         </div>
       </div>
 
@@ -365,156 +380,168 @@ export default function ProductHorizontalBar() {
           <LoadingSpin />
         </div>
       ) : (
-      <div className="bg-white border border-slate-100 rounded-xl overflow-hidden">
-      <div className="p-4">
-        {/* Controls row */}
-        <div className="flex items-center gap-2 mb-4 flex-wrap">
-          {/* Category filter */}
-          <div className="flex items-center gap-1.5 flex-wrap">
-            <CategoryPill
-              label="ทั้งหมด"
-              active={cat === CAT_ALL}
-              onClick={() => setCat(CAT_ALL)}
-            />
-            {categories.map((c) => (
-              <CategoryPill
-                key={c}
-                label={c}
-                active={cat === c}
-                onClick={() => setCat(c)}
-              />
-            ))}
-          </div>
-
-          <div className="flex-1" />
-
-          {/* Sort */}
-          <Select
-            size="small"
-            value={sort}
-            onChange={(v) => setSort(v as SortDir)}
-            className="!w-32"
-            options={[
-              { value: "desc", label: "มาก → น้อย" },
-              { value: "asc", label: "น้อย → มาก" },
-            ]}
-          />
-        </div>
-        <div className="flex items-center align-items-center gap-2 mb-4 flex-wrap">
-          {/* Date/Month/Quarter/Year picker */}
-          <div>
-            {(() => {
-              const pickerType = range === "day" || range === "week" ? "date" : range === "month" ? "month" : range === "quarter" ? "quarter" : "year";
-              return (
-                <DatePicker
-                  picker={pickerType as any}
-                  value={pickerValue}
-                  onChange={(v) => setPickerValue(v as Dayjs | null)}
-                  size="small"
-                  className="!w-40"
+        <div className="bg-white border border-slate-100 rounded-xl overflow-hidden">
+          <div className="p-4">
+            {/* Controls row */}
+            <div className="flex items-center gap-2 mb-4 flex-wrap">
+              {/* Category filter */}
+              <div className="flex items-center gap-1.5 flex-wrap">
+                <CategoryPill
+                  label="ทั้งหมด"
+                  active={cat === CAT_ALL}
+                  onClick={() => setCat(CAT_ALL)}
                 />
-              );
-            })()}
-          </div>
-          {/* Time range segment */}
-          <div className="flex bg-slate-50 border border-slate-200 rounded-lg p-0.5 gap-0.5">
-            {RANGE_OPTIONS.map((opt) => (
-              <button
-                key={opt.value}
-                type="button"
-                onClick={() => setRange(opt.value)}
-                className={`px-3 py-1.5 text-xs rounded-md font-medium transition-all ${
-                  range === opt.value
-                    ? "bg-white text-brown-800 shadow-sm"
-                    : "text-slate-400 hover:text-slate-600"
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
+                {categories.map((c) => (
+                  <CategoryPill
+                    key={c}
+                    label={c}
+                    active={cat === c}
+                    onClick={() => setCat(c)}
+                  />
+                ))}
+              </div>
 
-          {/* Mode segment */}
-          <div className="flex bg-slate-50 border border-slate-200 rounded-lg p-0.5 gap-0.5">
-            {MODE_OPTIONS.map((opt) => (
-              <button
-                key={opt.value}
-                type="button"
-                onClick={() => setMode(opt.value)}
-                className={`px-3 py-1.5 text-xs rounded-md font-medium transition-all ${
-                  mode === opt.value
-                    ? "bg-white text-brown-800 shadow-sm"
-                    : "text-slate-400 hover:text-slate-600"
-                }`}
-              >
-                {opt.label}
-              </button>
-            ))}
-          </div>
-        </div>
+              <div className="flex-1" />
 
-        {/* Legend */}
-        <div className="flex items-center gap-4 mb-3 flex-wrap">
-          {legend.map((item) => (
-            <LegendItem
-              key={item.label}
-              color={item.color}
-              label={item.label}
-            />
-          ))}
-        </div>
-
-        {/* Bar rows */}
-        {rows.length === 0 ? (
-          <Empty description="ไม่พบยอดขายในช่วงเวลานี้" className="py-10" />
-        ) : (
-        <div className="flex flex-col divide-y divide-slate-50">
-          {rows.map((p, idx) => (
-            <div
-              key={p.productId}
-              className="grid items-center gap-2.5 py-2.5"
-              style={{ gridTemplateColumns: "32px 160px 1fr 100px" }}
-            >
-              {/* Rank */}
-              <span className="text-sm text-slate-300 font-medium text-right pr-1">
-                {idx + 1}
-              </span>
-
-              {/* Product label */}
-              <div className="flex items-center gap-1.5 min-w-0">
-                <span className="text-base flex-shrink-0" aria-hidden="true">
-                  {p.emoji}
-                </span>
-                <div className="min-w-0">
-                  <p className="text-xs font-medium text-brown-800 truncate">
-                    {p.name}
-                  </p>
-                  <p className="text-sm text-slate-400">{p.category}</p>
+              {/* Sort */}
+              <Select
+                size="small"
+                value={sort}
+                onChange={(v) => setSort(v as SortDir)}
+                className="!w-32"
+                options={[
+                  { value: "desc", label: "มาก → น้อย" },
+                  { value: "asc", label: "น้อย → มาก" },
+                ]}
+              />
+            </div>
+            <div className="flex items-center align-items-center gap-2 mb-4 flex-wrap justify-between">
+              <div className="flex items-center gap-2 flex-wrap">
+                {/* Time range segment */}
+                <div className="flex bg-slate-50 border border-slate-200 rounded-lg p-0.5 gap-0.5">
+                  {RANGE_OPTIONS.map((opt) => (
+                    <button
+                      key={opt.value}
+                      type="button"
+                      onClick={() => setRange(opt.value)}
+                      className={`px-3 py-1.5 text-xs rounded-md font-medium transition-all ${
+                        range === opt.value
+                          ? "bg-white text-brown-800 shadow-sm"
+                          : "text-slate-400 hover:text-slate-600"
+                      }`}
+                    >
+                      {opt.label}
+                    </button>
+                  ))}
+                </div>
+                {/* Date/Month/Quarter/Year picker */}
+                <div>
+                  {(() => {
+                    const pickerType =
+                      range === "day" || range === "week"
+                        ? "date"
+                        : range === "month"
+                          ? "month"
+                          : range === "quarter"
+                            ? "quarter"
+                            : "year";
+                    return (
+                      <DatePicker
+                        picker={pickerType}
+                        value={pickerValue}
+                        onChange={(v) => setPickerValue(v as Dayjs | null)}
+                        size="small"
+                        className="!w-40"
+                      />
+                    );
+                  })()}
                 </div>
               </div>
 
-              {/* Bar */}
-              <HorizontalBar
-                segments={getBarSegments(p, mode)}
-                maxVal={maxVal}
-                mode={mode}
-              />
-
-              {/* Value + sub */}
-              <div className="text-right">
-                <p className="text-sm font-semibold text-brown-800">
-                  {fmtVal(p, mode)}
-                </p>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  {getSubText(p, mode)}
-                </p>
+              {/* Mode segment */}
+              <div className="flex bg-slate-50 border border-slate-200 rounded-lg p-0.5 gap-0.5">
+                {MODE_OPTIONS.map((opt) => (
+                  <button
+                    key={opt.value}
+                    type="button"
+                    onClick={() => setMode(opt.value)}
+                    className={`px-3 py-1.5 text-xs rounded-md font-medium transition-all ${
+                      mode === opt.value
+                        ? "bg-white text-brown-800 shadow-sm"
+                        : "text-slate-400 hover:text-slate-600"
+                    }`}
+                  >
+                    {opt.label}
+                  </button>
+                ))}
               </div>
             </div>
-          ))}
+
+            {/* Legend */}
+            <div className="flex items-center gap-4 mb-3 flex-wrap">
+              {legend.map((item) => (
+                <LegendItem
+                  key={item.label}
+                  color={item.color}
+                  label={item.label}
+                />
+              ))}
+            </div>
+
+            {/* Bar rows */}
+            {rows.length === 0 ? (
+              <Empty description="ไม่พบยอดขายในช่วงเวลานี้" className="py-10" />
+            ) : (
+              <div className="flex flex-col divide-y divide-slate-50">
+                {rows.map((p, idx) => (
+                  <div
+                    key={p.productId}
+                    className="grid items-center gap-2.5 py-2.5"
+                    style={{ gridTemplateColumns: "32px 160px 1fr 100px" }}
+                  >
+                    {/* Rank */}
+                    <span className="text-sm text-slate-300 font-medium text-right pr-1">
+                      {idx + 1}
+                    </span>
+
+                    {/* Product label */}
+                    <div className="flex items-center gap-1.5 min-w-0">
+                      <span
+                        className="text-base flex-shrink-0"
+                        aria-hidden="true"
+                      >
+                        {p.emoji}
+                      </span>
+                      <div className="min-w-0">
+                        <p className="text-xs font-medium text-brown-800 truncate">
+                          {p.name}
+                        </p>
+                        <p className="text-sm text-slate-400">{p.category}</p>
+                      </div>
+                    </div>
+
+                    {/* Bar */}
+                    <HorizontalBar
+                      segments={getBarSegments(p, mode)}
+                      maxVal={maxVal}
+                      mode={mode}
+                    />
+
+                    {/* Value + sub */}
+                    <div className="text-right">
+                      <p className="text-sm font-semibold text-brown-800">
+                        {fmtVal(p, mode)}
+                      </p>
+                      <p className="text-xs text-slate-400 mt-0.5">
+                        {getSubText(p, mode)}
+                      </p>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </div>
-        )}
-      </div>
-      </div>
       )}
     </>
   );

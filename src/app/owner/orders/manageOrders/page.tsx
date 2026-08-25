@@ -248,9 +248,10 @@ function OrderDetailDrawer({ order, open, onClose, onVerifyPayment }: {
 // --- Order list panel: ใช้ DataTable + คอลัมน์ที่ปรับตาม type ---
 
 function OrderListPanel({
-  orders, type, onUpdate, onViewDetail,
+  orders, type, onUpdate, onViewDetail, onTabChange, readyCount, preorderCount,
 }: {
   orders: Order[]; type: OrderType; onUpdate: (orders: Order[]) => void; onViewDetail: (o: Order) => void;
+  onTabChange: (t: OrderType) => void; readyCount: number; preorderCount: number;
 }) {
   const { update: canUpdate } = usePermission("orders");
   const [statusFilter, setStatusFilter] = useState<OrderStatus | "all">("all");
@@ -509,7 +510,48 @@ function OrderListPanel({
 
   return (
     <div>
-
+      <div className="flex items-center justify-between gap-2 mb-5 flex-wrap">
+        <Segmented
+          size="middle"
+          value={type}
+          onChange={(v) => onTabChange(v as OrderType)}
+          options={[
+            { label: `หน้าร้าน (${readyCount})`, value: "ready" },
+            { label: `สินค้าพรีออเดอร์ (${preorderCount})`, value: "preorder" },
+          ]}
+        />
+        <div className="flex items-center gap-2 flex-wrap">
+          <OrderStatusStats orders={typeOrders} type={type} selected={statusFilter} onSelect={setStatusFilter} />
+          <Select<PaymentStatus | "all">
+            value={paymentFilter}
+            onChange={setPaymentFilter}
+            size="middle"
+            className="!w-60"
+            popupMatchSelectWidth={false}
+            options={[
+              {
+                value: "all" as const,
+                label: <span>ทุกสถานะการชำระเงิน ({typeOrders.length})</span>,
+              },
+              ...(Object.keys(PAYMENT_STATUS_CONFIG) as PaymentStatus[]).map((s) => ({
+                value: s,
+                label: (
+                  <span className="flex items-center gap-1.5">
+                    <span
+                      className="w-1.5 h-1.5 rounded-full inline-block flex-shrink-0"
+                      style={{ background: PAYMENT_STATUS_CONFIG[s].color }}
+                    />
+                    <span>{PAYMENT_STATUS_CONFIG[s].label}</span>
+                    <span className="text-slate-400">
+                      ({typeOrders.filter((o) => o.paymentStatus === s).length})
+                    </span>
+                  </span>
+                ),
+              })),
+            ]}
+          />
+        </div>
+      </div>
       {/* แจ้งเตือนออเดอร์ที่พนักงาน/เจ้าของร้านยังไม่ได้ตรวจสอบหรือแก้ไขสถานะการชำระเงินเลย */}
       {unreviewedPaymentOrders.length > 0 && (
         <Alert
@@ -524,39 +566,6 @@ function OrderListPanel({
           }
         />
       )}
-
-      <div className="flex items-center gap-2 mb-5 flex-wrap">
-        <OrderStatusStats orders={typeOrders} type={type} selected={statusFilter} onSelect={setStatusFilter} />
-        <Select<PaymentStatus | "all">
-          value={paymentFilter}
-          onChange={setPaymentFilter}
-          size="middle"
-          className="!w-60"
-          popupMatchSelectWidth={false}
-          options={[
-            {
-              value: "all" as const,
-              label: <span>ทุกสถานะการชำระเงิน ({typeOrders.length})</span>,
-            },
-            ...(Object.keys(PAYMENT_STATUS_CONFIG) as PaymentStatus[]).map((s) => ({
-              value: s,
-              label: (
-                <span className="flex items-center gap-1.5">
-                  <span
-                    className="w-1.5 h-1.5 rounded-full inline-block flex-shrink-0"
-                    style={{ background: PAYMENT_STATUS_CONFIG[s].color }}
-                  />
-                  <span>{PAYMENT_STATUS_CONFIG[s].label}</span>
-                  <span className="text-slate-400">
-                    ({typeOrders.filter((o) => o.paymentStatus === s).length})
-                  </span>
-                </span>
-              ),
-            })),
-          ]}
-        />
-        <Button type="primary" icon={<DownloadOutlined />} size="middle" className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs" onClick={handleExport}>Export</Button>
-      </div>
 
       <Table<Order>
         data={filtered}
@@ -666,6 +675,32 @@ export default function OrderManagePage() {
   const readyCount    = orders.filter((o) => o.type === "ready").length;
   const preorderCount = orders.filter((o) => o.type === "preorder").length;
 
+  const handleExport = () => {
+    const tabOrders = orders.filter((o) => o.type === activeTab);
+    if (tabOrders.length === 0) {
+      alert.info("ไม่มีออเดอร์ให้ Export ในแท็บนี้");
+      return;
+    }
+    const headers = [
+      "เลขออเดอร์", "วันที่สั่ง", "ลูกค้า", "เบอร์โทร", "รายการสินค้า",
+      "ยอดรวม", "สถานะ", "สถานะการชำระเงิน",
+      ...(activeTab === "preorder" ? ["Lead Time (วัน)"] : []),
+    ];
+    const rows = tabOrders.map((o) => [
+      o.orderNo,
+      forceText(dayjs(o.createdAt).format("DD/MM/YYYY HH:mm")),
+      o.customerName,
+      o.customerPhone,
+      o.items.map((it) => `${it.name} x${it.qty}`).join(", "),
+      o.totalAmount,
+      STATUS_CONFIG[o.status].label,
+      PAYMENT_STATUS_CONFIG[o.paymentStatus].label,
+      ...(activeTab === "preorder" ? [o.leadTimeDays ?? ""] : []),
+    ]);
+    exportToCsv(`คำสั่งซื้อ_${activeTab === "ready" ? "หน้าร้าน" : "พรีออเดอร์"}_${dayjs().format("YYYYMMDD")}`, headers, rows);
+    alert.success(`Export คำสั่งซื้อ ${tabOrders.length} รายการเรียบร้อยแล้ว`);
+  };
+
   const handleVerifyPayment = async (order: Order) => {
     const prev = orders;
     const verifiedAt = dayjs().format();
@@ -701,18 +736,8 @@ export default function OrderManagePage() {
             ติดตามและจัดการคำสั่งซื้อทั้งหมด {orders.length} รายการ
           </p>
         </div>
+                <Button type="primary" icon={<DownloadOutlined />} size="middle" className="!bg-brown-800 !border-brown-800 hover:!bg-brown-900 !text-xs" onClick={handleExport}>Export</Button>
       </div>
-
-      <Segmented
-        size="middle"
-        value={activeTab}
-        onChange={(v) => setActiveTab(v as OrderType)}
-        className="mb-5"
-        options={[
-          { label: `หน้าร้าน (${readyCount})`,     value: "ready"    },
-          { label: `สินค้าพรีออเดอร์ (${preorderCount})`, value: "preorder" },
-        ]}
-      />
 
       {loading ? (
         <LoadingSpin />
@@ -722,6 +747,9 @@ export default function OrderManagePage() {
           type={activeTab}
           onUpdate={setOrders}
           onViewDetail={(o) => { setSelectedOrderId(o.id); setDrawerOpen(true); }}
+          onTabChange={setActiveTab}
+          readyCount={readyCount}
+          preorderCount={preorderCount}
         />
       )}
 
